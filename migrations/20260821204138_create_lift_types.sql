@@ -1,0 +1,7 @@
+CREATE TABLE "lift_types" (
+	"id"	UUID NOT NULL,
+	"name"	VARCHAR(50) NOT NULL,
+	"is_weighted"	BOOLEAN NOT NULL,
+	"created_at"	TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+	PRIMARY KEY("id")
+);

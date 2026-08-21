@@ -1,0 +1,6 @@
+CREATE TABLE "lift_categories" (
+	"id"	UUID NOT NULL,
+	"name"	VARCHAR(50) NOT NULL,
+	"created_at"	TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+	PRIMARY KEY("id")
+);
