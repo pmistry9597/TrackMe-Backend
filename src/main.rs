@@ -1,19 +1,15 @@
-use axum::{Router, routing::get};
-use trackme_backend::test_handler;
+use trackme_backend::{ init_logging, new_app };
 
 #[tokio::main]
 async fn main() {
+    init_logging();
+
     let app = new_app();
 
     let port = 3000;
     let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{port}"))
         .await.expect("Could not create TCP listener?");
 
-    println!("Starting listening on port {port}");
+    tracing::info!("Starting listening on port {port}");
     axum::serve(listener, app).await.expect("Cannot serve?");
-}
-
-fn new_app() -> Router {
-    Router::new()
-        .route("/", get(test_handler))
 }
