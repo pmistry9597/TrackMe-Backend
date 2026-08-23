@@ -1,10 +1,10 @@
-use trackme_backend::{ init_logging, new_app, test_sqlx };
+use trackme_backend::{ init_logging, routes::create_router, test_sqlx };
 
 #[tokio::main]
 async fn main() {
     init_logging();
 
-    let app = new_app();
+    let app = create_router();
 
     let port = 3000;
     let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{port}"))
