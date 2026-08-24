@@ -4,7 +4,7 @@ use trackme_backend::{ init_logging, routes::create_router, test_sqlx };
 async fn main() {
     init_logging();
 
-    let app = create_router();
+    let app = create_router().await;
 
     let port = 3000;
     let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{port}"))

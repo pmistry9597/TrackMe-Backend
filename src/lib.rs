@@ -1,4 +1,5 @@
 pub mod routes;
+pub mod state;
 
 use sqlx::{PgPool, postgres::PgConnectOptions, prelude::FromRow};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};

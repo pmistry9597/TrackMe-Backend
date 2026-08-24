@@ -1,17 +1,22 @@
 use axum::{Json, Router, routing::get};
 use serde::Serialize;
 use uuid::Uuid;
+use sqlx::{PgPool, postgres::PgConnectOptions, prelude::FromRow};
 
-pub fn export_router() -> Router {
+use crate::state::AppState;
+
+pub fn export_router() -> Router<AppState> {
     Router::new()
         .route("/get_all", get(get_all_lift_types))
 }
 
-#[derive(Serialize)]
+#[derive(Debug, Serialize, FromRow)]
 struct LiftTypeEntry {
     id: Uuid,
     name: String,
     is_weighted: bool,
+
+    // created_at: Option<NaiveDateTime>,
 }
 
 #[derive(Serialize)]
@@ -20,18 +25,40 @@ struct LiftingTypesResponse {
 }
 
 async fn get_all_lift_types() -> Json<LiftingTypesResponse> {
-    let types = vec![
-        LiftTypeEntry {
-            id: Uuid::now_v7(),
-            name: "Junho".into(),
-            is_weighted: false,
-        },
-    ];
-    let dummy_data = LiftingTypesResponse {
-        lift_types: types,
-    };
+    let pg_port = 5432;
+    let conn_opts = PgConnectOptions::new()
+        .host("localhost")
+        .database("fitness")
+        .port(pg_port)
+        .username("user_dev")
+        .password("password_dev")
+        // .ssl_mode(PgSslMode::Require)
+        ;
 
-    tracing::info!("Responding to request woohoo");
+    tracing::info!("Establishing connection to Postgres DB");
+    let pool = PgPool::connect_with(conn_opts)
+        .await.expect("Could not connect to Postgres server??");
 
-    Json(dummy_data)
+    tracing::info!("Pulling from Postgres DB");
+    let lift_types: Vec<LiftTypeEntry> = 
+        sqlx::query_as!(
+            LiftTypeEntry,
+            "
+            SELECT
+                id, 
+                name, 
+                is_weighted
+            FROM lift_types;
+            "
+        )
+        .fetch_all(&pool)
+        .await
+        .expect("PG SQLx failed??");
+
+    let response = 
+        LiftingTypesResponse {
+            lift_types
+        };   
+
+    Json(response)
 }
