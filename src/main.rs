@@ -1,4 +1,4 @@
-use trackme_backend::{ init_logging, routes::create_router, test_sqlx };
+use trackme_backend::{ init_logging, routes::create_router };
 
 #[tokio::main]
 async fn main() {
@@ -11,8 +11,6 @@ async fn main() {
         .await.expect("Could not create TCP listener?");
 
     tracing::info!("Starting listening on port {port}");
-
-    test_sqlx().await;
 
     axum::serve(listener, app).await.expect("Cannot serve?");
 }

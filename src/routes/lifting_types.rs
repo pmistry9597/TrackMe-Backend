@@ -1,7 +1,7 @@
-use axum::{Json, Router, routing::get};
+use axum::{Json, Router, extract::State, routing::get};
 use serde::Serialize;
 use uuid::Uuid;
-use sqlx::{PgPool, postgres::PgConnectOptions, prelude::FromRow};
+use sqlx::{prelude::FromRow};
 
 use crate::state::AppState;
 
@@ -24,20 +24,8 @@ struct LiftingTypesResponse {
     lift_types: Vec<LiftTypeEntry>,
 }
 
-async fn get_all_lift_types() -> Json<LiftingTypesResponse> {
-    let pg_port = 5432;
-    let conn_opts = PgConnectOptions::new()
-        .host("localhost")
-        .database("fitness")
-        .port(pg_port)
-        .username("user_dev")
-        .password("password_dev")
-        // .ssl_mode(PgSslMode::Require)
-        ;
-
-    tracing::info!("Establishing connection to Postgres DB");
-    let pool = PgPool::connect_with(conn_opts)
-        .await.expect("Could not connect to Postgres server??");
+async fn get_all_lift_types(State(app_state): State<AppState>) -> Json<LiftingTypesResponse> {
+    let pool = app_state.pool;
 
     tracing::info!("Pulling from Postgres DB");
     let lift_types: Vec<LiftTypeEntry> = 
