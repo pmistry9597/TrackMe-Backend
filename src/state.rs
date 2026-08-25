@@ -1,4 +1,6 @@
-use sqlx::{PgPool, postgres::PgConnectOptions};
+use std::time::Duration;
+
+use sqlx::{PgPool, postgres::{PgConnectOptions, PgPoolOptions}};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -26,6 +28,9 @@ async fn init_pg_pool() -> PgPool {
 
     tracing::info!("Establishing connection to Postgres DB");
 
-    PgPool::connect_with(conn_opts)
+    PgPoolOptions::new()
+        .max_connections(5)
+        .acquire_timeout(Duration::from_secs(5))
+        .connect_with(conn_opts)
         .await.expect("Could not connect to Postgres server??")
 }

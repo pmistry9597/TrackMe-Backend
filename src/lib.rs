@@ -1,7 +1,27 @@
 pub mod routes;
 pub mod state;
 
+use anyhow::Context;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
+
+use crate::routes::create_router;
+
+pub async fn run() -> anyhow::Result<()> {
+    let app = create_router().await;
+
+    let port = 3000;
+    let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{port}"))
+        .await
+        .context("Could not create TCP listener")?;
+
+    tracing::info!("Starting listening on port {port}");
+
+    axum::serve(listener, app)
+        .await
+        .context("Cannot serve?")?;
+
+    Ok(())
+}
 
 pub fn init_logging() {
     // TODO: incorporate production level log filter that outputs json for cloud deployment
