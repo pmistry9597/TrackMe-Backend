@@ -9,7 +9,7 @@ async fn main() -> ExitCode {
     match run().await {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            tracing::error!(error = %e, "Terminal error during startup");
+            tracing::error!(err = %e, "Terminal error during startup");
             eprintln!("Startup failure: {e:#}");
             ExitCode::FAILURE
         },

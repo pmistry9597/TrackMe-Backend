@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use anyhow::Context;
 use sqlx::{PgPool, postgres::{PgConnectOptions, PgPoolOptions}};
 
 #[derive(Clone)]
@@ -8,14 +9,16 @@ pub struct AppState {
 }
 
 impl AppState {
-    pub async fn init() -> Self {
-        Self {
-            pool: init_pg_pool().await,
-        }
+    pub async fn init() -> anyhow::Result<Self> {
+        Ok(Self {
+            pool: init_pg_pool()
+                .await 
+                .context("Failed to initialize AppState") ?,
+        })
     }
 }
 
-async fn init_pg_pool() -> PgPool {
+async fn init_pg_pool() -> anyhow::Result<PgPool> {
     let pg_port = 5432;
     let conn_opts = PgConnectOptions::new()
         .host("localhost")
@@ -32,5 +35,6 @@ async fn init_pg_pool() -> PgPool {
         .max_connections(5)
         .acquire_timeout(Duration::from_secs(5))
         .connect_with(conn_opts)
-        .await.expect("Could not connect to Postgres server??")
+        .await
+        .context("Could not connect to Postgres server")
 }
