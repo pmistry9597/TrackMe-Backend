@@ -3,7 +3,7 @@ use serde::Serialize;
 use uuid::Uuid;
 use sqlx::{prelude::FromRow};
 
-use crate::state::AppState;
+use crate::{error::AppResult, state::AppState};
 
 pub fn export_router() -> Router<AppState> {
     Router::new()
@@ -24,7 +24,7 @@ struct LiftingTypesResponse {
     lift_types: Vec<LiftTypeEntry>,
 }
 
-async fn get_all_lift_types(State(app_state): State<AppState>) -> Json<LiftingTypesResponse> {
+async fn get_all_lift_types(State(app_state): State<AppState>) -> AppResult<Json<LiftingTypesResponse>> {
     let pool = app_state.pool;
 
     tracing::info!("Pulling from Postgres DB");
@@ -41,12 +41,13 @@ async fn get_all_lift_types(State(app_state): State<AppState>) -> Json<LiftingTy
         )
         .fetch_all(&pool)
         .await
-        .expect("PG SQLx failed??");
+        ?;
+        // .expect("PG SQLx failed??");
 
     let response = 
         LiftingTypesResponse {
             lift_types
         };   
 
-    Json(response)
+    Ok(Json(response))
 }

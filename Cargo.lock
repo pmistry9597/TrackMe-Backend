@@ -1849,6 +1849,7 @@ dependencies = [
  "chrono",
  "serde",
  "sqlx",
+ "thiserror",
  "tokio",
  "tower-http",
  "tracing",

@@ -1,5 +1,6 @@
-pub mod routes;
-pub mod state;
+mod routes;
+mod state;
+mod error;
 
 use anyhow::Context;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};

@@ -11,13 +11,7 @@ sqlx = { version = "0.8", features = ["uuid", "chrono", "postgres", "runtime-tok
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 anyhow = { version = "1.0", default-features = false }
+thiserror = { version = "2.0" }
 serde = { version = "1.0", features = ["derive"] }
 chrono = { version = "0.4.45", features= ["serde"] }
-
-[dependencies.uuid]
-version = "1.23.1"
-# Lets you generate random UUIDs
-features = [
-    "v7",
-    "serde",
-]
+uuid = { version = "1.23.1", features = ["v7", "serde"] }
