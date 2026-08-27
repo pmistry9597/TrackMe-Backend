@@ -1,4 +1,5 @@
 mod routes;
+mod db;
 mod state;
 mod error;
 
