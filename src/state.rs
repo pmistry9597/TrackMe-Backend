@@ -20,6 +20,7 @@ impl AppState {
 
 async fn init_pg_pool() -> anyhow::Result<PgPool> {
     let pg_port = 5432;
+    // TODO: pull these from .env, especially username and password!
     let conn_opts = PgConnectOptions::new()
         .host("localhost")
         .database("fitness")

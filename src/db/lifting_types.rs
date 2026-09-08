@@ -102,11 +102,11 @@ pub struct LiftCategoryEntry {
 #[derive(Debug, Serialize, FromRow)]
 pub struct LiftCategoryHierarchyEntry {
     ancestor_id: Uuid,
-    descendant_id: String,
+    descendant_id: Uuid,
 }
 
 #[derive(Debug, Serialize, FromRow)]
 pub struct LiftTypeCategoryEntry {
     lift_type_id: Uuid,
-    lift_category_id: String,
+    lift_category_id: Uuid,
 }
