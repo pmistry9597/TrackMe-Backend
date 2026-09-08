@@ -7,8 +7,11 @@ use crate::state::AppState;
 mod lifting_types;
 
 pub async fn create_router() -> anyhow::Result<Router> {
+    let v1_router = Router::new()
+        .nest("/lifting_types", lifting_types::export_router());
+
     let router = Router::new()
-        .nest("/lifting_types", lifting_types::export_router())
+        .nest("/api/v1", v1_router)
 
         .route("/", get(test_handler))
         .layer(TraceLayer::new_for_http())
