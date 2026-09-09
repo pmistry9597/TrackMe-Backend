@@ -5,7 +5,7 @@ use crate::{db::lifting_types::{LiftCategoryEntry, LiftCategoryHierarchyEntry, L
 
 pub fn export_router() -> Router<AppState> {
     Router::new()
-        .route("/", get(get_all_lift_types))
+        .route("/lifting_types", get(get_all_lift_types))
 }
 
 #[derive(Serialize)]

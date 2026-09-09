@@ -12,7 +12,7 @@ pub async fn run() -> anyhow::Result<()> {
     let app = create_router()
         .await ?;
 
-    let port = 3000;
+    let port = 6000;
     let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{port}"))
         .await
         .context("Could not create TCP listener")?;
