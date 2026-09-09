@@ -1,5 +1,6 @@
 use axum::{Json, Router, extract::State, routing::post};
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use crate::{db::run_infos::{SingleRunInfoUpsert, UpsertRunInfosResult, upsert_run_infos}, error::AppResult, state::AppState};
 
@@ -9,9 +10,9 @@ pub fn export_router() -> Router<AppState> {
 }
 
 async fn push_handler(
-    State(app_state): State<AppState>,
-    Json(push_request): Json<PushRequest>
-) -> AppResult<Json<PushResponse>> 
+        State(app_state): State<AppState>,
+        Json(push_request): Json<PushRequest>
+    ) -> AppResult<Json<PushResponse>> 
 {
     let pool = app_state.pool;
 
@@ -20,9 +21,13 @@ async fn push_handler(
 
     // Insertions - order matters to satisfy FK constraints!
     tracing::info!("Upserting run_infos - quantity: {}", run_infos.len());
-    let UpsertRunInfosResult { succeeded_ids: _ } = upsert_run_infos(&run_infos, pool).await ?;
+    let UpsertRunInfosResult { succeeded_ids: upserted_run_info_ids } = upsert_run_infos(&run_infos, pool).await ?;
 
-    Ok(Json(PushResponse {  }))
+    Ok(Json(PushResponse {
+        upserted_ids: UpsertedIds {
+            run_infos: upserted_run_info_ids,
+        }
+    }))
 }
 
 #[derive(Debug, Deserialize)]
@@ -32,7 +37,12 @@ struct PushRequest {
 
 #[derive(Serialize)]
 struct PushResponse {
+    upserted_ids: UpsertedIds,
+}
 
+#[derive(Serialize)]
+struct UpsertedIds {
+    run_infos: Vec<Uuid>,
 }
 
 #[derive(Debug, Deserialize)]
