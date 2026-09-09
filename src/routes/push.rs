@@ -1,16 +1,26 @@
-use axum::{Json, Router, routing::post};
+use axum::{Json, Router, extract::State, routing::post};
 use serde::{Deserialize, Serialize};
-use uuid::Uuid;
 
-use crate::{error::AppResult, state::AppState};
+use crate::{db::run_infos::{SingleRunInfoUpsert, UpsertRunInfosResult, upsert_run_infos}, error::AppResult, state::AppState};
 
 pub fn export_router() -> Router<AppState> {
     Router::new()
         .route("/push", post(push_handler))
 }
 
-async fn push_handler(Json(push_request): Json<PushRequest>) -> AppResult<Json<PushResponse>> {
-    tracing::info!("Push handler request: {:?}", push_request);
+async fn push_handler(
+    State(app_state): State<AppState>,
+    Json(push_request): Json<PushRequest>
+) -> AppResult<Json<PushResponse>> 
+{
+    let pool = app_state.pool;
+
+    let PushRequest { upserts } = push_request;
+    let Upserts { run_infos, } = upserts;
+
+    // Insertions - order matters to satisfy FK constraints!
+    tracing::info!("Upserting run_infos - quantity: {}", run_infos.len());
+    let UpsertRunInfosResult { succeeded_ids: _ } = upsert_run_infos(&run_infos, pool).await ?;
 
     Ok(Json(PushResponse {  }))
 }
@@ -29,12 +39,6 @@ struct PushResponse {
 struct Upserts { // Upserts for each table to make
     // sessions: Vec<SingleSessionUpsert>,
     run_infos: Vec<SingleRunInfoUpsert>,
-}
-
-#[derive(Debug, Deserialize)]
-struct SingleRunInfoUpsert {
-    id: Uuid,
-    distance: Option<f64>,
 }
 
 // #[derive(Debug, Deserialize)]
