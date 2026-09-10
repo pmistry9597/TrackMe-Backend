@@ -4,7 +4,7 @@ use uuid::Uuid;
 
 use crate::error::AppResult;
 
-pub async fn upsert_run_infos(run_infos: &Vec<SingleRunInfoUpsert>, pool: Pool<Postgres>) -> AppResult<UpsertRunInfosResult> {
+pub async fn upsert_run_infos(run_infos: &Vec<SingleRunInfoUpsert>, pool: &Pool<Postgres>) -> AppResult<UpsertRunInfosResult> {
     let ids: Vec<Uuid> = run_infos.iter()
         .map(|info| info.id)
         .collect();
@@ -21,26 +21,26 @@ pub async fn upsert_run_infos(run_infos: &Vec<SingleRunInfoUpsert>, pool: Pool<P
     //      - Unnests using PG commands
     //      - Updates rather than insert if id is not unique
     let results: Vec<_ > = sqlx::query_as!(
-        UpsertResponse,
-        r#"
-        INSERT INTO run_infos
-            (id, distance, updated_at)
-            SELECT unnested_id, unnested_distance, NOW()
-            FROM UNNEST(
-                $1::uuid[], 
-                $2::double precision[]
-            ) 
-            AS t(unnested_id, unnested_distance)
-            ON CONFLICT (id) 
-        DO UPDATE SET
-            distance = EXCLUDED.distance,
-            updated_at = NOW()
-        RETURNING (id);
-    "#,
-    &ids,
-    &distances as &[Option<f64>])
-    .fetch_all(&pool)
-    .await?;
+            UpsertResponse,
+            r#"
+            INSERT INTO run_infos
+                (id, distance, updated_at)
+                SELECT unnested_id, unnested_distance, NOW()
+                FROM UNNEST(
+                    $1::uuid[], 
+                    $2::double precision[]
+                ) 
+                AS t(unnested_id, unnested_distance)
+                ON CONFLICT (id) 
+            DO UPDATE SET
+                distance = EXCLUDED.distance,
+                updated_at = NOW()
+            RETURNING (id);
+        "#,
+        &ids,
+        &distances as &[Option<f64>])
+        .fetch_all(pool)
+        .await?;
 
     let succeeded = UpsertRunInfosResult {
         succeeded_ids: results.into_iter()
