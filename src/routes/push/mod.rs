@@ -1,4 +1,5 @@
 use axum::{Json, Router, extract::State, routing::post};
+use uuid::Uuid;
 
 use crate::{db::{run_infos::{UpsertRunInfosResult, upsert_run_infos}, sessions::{UpsertSessionsResult, upsert_sessions}}, error::AppResult, routes::push::model::{FailedIds, PushRequest, PushResponse, UpsertedIds, Upserts}, state::AppState};
 
@@ -19,13 +20,25 @@ async fn push_handler(
     let PushRequest { upserts } = push_request;
     let Upserts { run_infos, sessions } = upserts;
 
+    tracing::info!("Push request pending entity counts: sessions: {}, run_infos: {}",
+        sessions.len(),
+        run_infos.len(),
+    );
+
     // Insertions - order matters to satisfy FK constraints!
-    tracing::info!("Upserting run_infos - quantity: {}", run_infos.len());
-    let UpsertRunInfosResult { succeeded_ids: upserted_run_info_ids } 
-        = upsert_run_infos(&run_infos, &pool).await ?;
-    tracing::info!("Upserting sessions - quantity: {}", sessions.len());
-    let UpsertSessionsResult { succeeded_ids: upserted_session_ids, failed_ids: failed_upserted_session_ids } 
-        = upsert_sessions(&sessions, &pool).await ?;
+    let (upserted_run_info_ids, failed_upserted_run_info_ids) = if !run_infos.is_empty() {
+        tracing::info!("Upserting run_infos - quantity: {}", run_infos.len());
+        let UpsertRunInfosResult { succeeded_ids } 
+            = upsert_run_infos(&run_infos, &pool).await ?;
+        (succeeded_ids, vec![] as Vec<Uuid>)
+    } else { (vec![], vec![]) };
+
+    let (upserted_session_ids, failed_upserted_session_ids) = if !sessions.is_empty() {
+        tracing::info!("Upserting sessions - quantity: {}", sessions.len());
+        let UpsertSessionsResult { succeeded_ids, failed_ids } 
+            = upsert_sessions(&sessions, &pool).await ?;
+        (succeeded_ids, failed_ids)
+    } else { (vec![], vec![]) };
 
     Ok(Json(PushResponse {
         upserted_ids: UpsertedIds {
@@ -33,7 +46,7 @@ async fn push_handler(
             sessions: upserted_session_ids,
         },
         failed_ids: FailedIds {
-            run_infos: vec![],
+            run_infos: failed_upserted_run_info_ids,
             sessions: failed_upserted_session_ids,
         },
     }))
