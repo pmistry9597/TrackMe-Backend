@@ -1,7 +1,7 @@
 use axum::{Json, Router, extract::State, routing::post};
 use uuid::Uuid;
 
-use crate::{db::{run_infos::{UpsertRunInfosResult, upsert_run_infos}, sessions::{UpsertSessionsResult, upsert_sessions}}, error::AppResult, routes::push::model::{FailedIds, PushRequest, PushResponse, UpsertedIds, Upserts}, state::AppState};
+use crate::{db::{upsert::{UpsertRunInfosResult, upsert_run_infos}, upsert::{UpsertSessionsResult, upsert_sessions}}, error::AppResult, routes::push::model::{FailedIds, PushRequest, PushResponse, UpsertedIds, Upserts}, state::AppState};
 
 mod model;
 

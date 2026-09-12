@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::db::{run_infos::SingleRunInfoUpsert, sessions::SingleSessionUpsert};
+use crate::db::upsert::{SingleRunInfoUpsert, SingleSessionUpsert};
 
 #[derive(Debug, Deserialize)]
 pub struct PushRequest {
