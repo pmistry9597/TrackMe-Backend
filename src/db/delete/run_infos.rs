@@ -3,7 +3,7 @@ use uuid::Uuid;
 
 use crate::error::AppResult;
 
-pub async fn delete_run_infos(session_ids: &Vec<Uuid>, pool: &Pool<Postgres>) -> AppResult<DeleteRunInfosResult> {
+pub async fn delete_run_infos(run_info_ids: &Vec<Uuid>, pool: &Pool<Postgres>) -> AppResult<DeleteRunInfosResult> {
     struct DeleteResponse {
         id: Uuid,
     }
@@ -22,7 +22,7 @@ pub async fn delete_run_infos(session_ids: &Vec<Uuid>, pool: &Pool<Postgres>) ->
                 )
             RETURNING id
             ;",
-            session_ids,
+            run_info_ids,
         )
         .fetch_all(pool)
         .await ?;

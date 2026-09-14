@@ -60,7 +60,7 @@ async fn push_handler(
     let (deleted_run_info_ids, failed_deleted_run_info_ids) = if !run_infos.is_empty() {
         tracing::info!("Deleting run_infos - quantity: {}", sessions.len());
         let DeleteRunInfosResult { succeeded_ids }
-            = delete_run_infos(&sessions, &pool).await ?;
+            = delete_run_infos(&run_infos, &pool).await ?;
         (succeeded_ids, vec![] as Vec<Uuid>)
     } else { (vec![], vec![]) };
 
@@ -69,9 +69,15 @@ async fn push_handler(
             run_infos: upserted_run_info_ids,
             sessions: upserted_session_ids,
         },
+        deleted_ids: DeleteIds { 
+            run_infos: deleted_run_info_ids, 
+            sessions: deleted_session_ids,
+        },
         failed_ids: FailedIds {
-            run_infos: failed_upserted_run_info_ids,
-            sessions: failed_upserted_session_ids,
+            run_infos: failed_upserted_run_info_ids.into_iter()
+                .chain(failed_deleted_run_info_ids).collect(),
+            sessions: failed_upserted_session_ids.into_iter()
+                .chain(failed_deleted_session_ids).collect(),
         },
     }))
 }
