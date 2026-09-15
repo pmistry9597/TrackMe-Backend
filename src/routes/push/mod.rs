@@ -1,6 +1,6 @@
 use axum::{Json, Router, extract::State, routing::post};
 use uuid::Uuid;
-use crate::{db::{delete::{DeleteRunInfosResult, DeleteSessionsResult, delete_run_infos, delete_sessions}, upsert::{UpsertRunInfosResult, UpsertSessionsResult, upsert_run_infos, upsert_sessions}}, error::AppResult, routes::push::model::{DeleteIds, FailedIds, PushRequest, PushResponse, UpsertedIds, Upserts}, state::AppState};
+use crate::{db::{delete::{DeleteRunInfosResult, DeleteSessionsResult, delete_run_infos, delete_sessions}, upsert::{UpsertLiftInfosResult, UpsertRunInfosResult, UpsertSessionsResult, upsert_lift_infos, upsert_run_infos, upsert_sessions}}, error::AppResult, routes::push::model::{DeleteIds, FailedIds, PushRequest, PushResponse, UpsertedIds, Upserts}, state::AppState};
 
 mod model;
 
@@ -19,7 +19,7 @@ async fn push_handler(
     let PushRequest { upserts, delete_ids } = push_request;
 
     // Upserts
-    let Upserts { run_infos, sessions } = upserts;
+    let Upserts { lift_infos, run_infos, sessions } = upserts;
     tracing::info!("Push request pending upsert counts: sessions: {}, run_infos: {}",
         sessions.len(),
         run_infos.len(),
@@ -40,6 +40,13 @@ async fn push_handler(
         (succeeded_ids, failed_ids)
     } else { (vec![], vec![]) };
 
+    let (upserted_lift_infos, failed_upserted_lift_infos) = if !lift_infos.is_empty() {
+        tracing::info!("Upserting lift_infos - quantity: {}", lift_infos.len());
+        let UpsertLiftInfosResult { succeeded_ids }
+            = upsert_lift_infos(&lift_infos, &pool).await ?;
+        (succeeded_ids, vec![] as Vec<Uuid>)
+    } else { (vec![], vec![]) };
+
 
     // Deletes
     let DeleteIds { run_infos, sessions } = delete_ids;
@@ -49,8 +56,6 @@ async fn push_handler(
     );
     
     // Deletions - order matters to satisfy FK constraints!
-    // TODO: make the below session fns
-    //      and do the same for delete run infos
     let (deleted_session_ids, failed_deleted_session_ids) = if !sessions.is_empty() {
         tracing::info!("Deleting sessions - quantity: {}", sessions.len());
         let DeleteSessionsResult { succeeded_ids }
@@ -66,6 +71,7 @@ async fn push_handler(
 
     Ok(Json(PushResponse {
         upserted_ids: UpsertedIds {
+            lift_infos: upserted_lift_infos,
             run_infos: upserted_run_info_ids,
             sessions: upserted_session_ids,
         },
@@ -74,6 +80,7 @@ async fn push_handler(
             sessions: deleted_session_ids,
         },
         failed_ids: FailedIds {
+            lift_infos: failed_upserted_lift_infos,
             run_infos: failed_upserted_run_info_ids.into_iter()
                 .chain(failed_deleted_run_info_ids).collect(),
             sessions: failed_upserted_session_ids.into_iter()

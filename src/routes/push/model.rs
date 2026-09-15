@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::db::upsert::{SingleRunInfoUpsert, SingleSessionUpsert};
+use crate::db::upsert::{SingleLiftInfoUpsert, SingleRunInfoUpsert, SingleSessionUpsert};
 
 #[derive(Debug, Deserialize)]
 pub struct PushRequest {
@@ -18,18 +18,21 @@ pub struct PushResponse {
 
 #[derive(Serialize)]
 pub struct UpsertedIds {
+    pub lift_infos: Vec<Uuid>,
     pub run_infos: Vec<Uuid>,
     pub sessions: Vec<Uuid>,
 }
 
 #[derive(Serialize)]
 pub struct FailedIds {
+    pub lift_infos: Vec<Uuid>,
     pub run_infos: Vec<Uuid>,
     pub sessions: Vec<Uuid>,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct Upserts { // Upserts for each table to make
+    pub lift_infos: Vec<SingleLiftInfoUpsert>,
     pub run_infos: Vec<SingleRunInfoUpsert>,
     pub sessions: Vec<SingleSessionUpsert>,
 }
