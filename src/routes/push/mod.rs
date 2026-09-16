@@ -1,4 +1,5 @@
 use axum::{Json, Router, extract::State, routing::post};
+use sqlx::{Pool, Postgres};
 use uuid::Uuid;
 use crate::{db::{delete::{DeleteRunInfosResult, DeleteSessionsResult, delete_run_infos, delete_sessions}, upsert::{UpsertLiftInfosResult, UpsertRunInfosResult, UpsertSessionsResult, upsert_lift_infos, upsert_run_infos, upsert_sessions}}, error::AppResult, routes::push::model::{DeleteIds, FailedIds, PushRequest, PushResponse, UpsertedIds, Upserts}, state::AppState};
 
@@ -16,36 +17,42 @@ async fn push_handler(
 {
     let pool = app_state.pool;
 
+    // tracing::error!("Incoming request {:?}", push_request);
     let PushRequest { upserts, delete_ids } = push_request;
 
     // Upserts
-    let Upserts { lift_infos, run_infos, sessions } = upserts;
-    tracing::info!("Push request pending upsert counts: sessions: {}, run_infos: {}",
+    let Upserts { lift_sets, lift_infos, run_infos, sessions } = upserts;
+    tracing::info!("Push request pending upsert counts: lift_sets: {}, lift_infos: {}, sessions: {}, run_infos: {}",
+        lift_sets.len(),
+        lift_infos.len(),
         sessions.len(),
         run_infos.len(),
     );
 
-    // Insertions - order matters to satisfy FK constraints!
-    let (upserted_run_info_ids, failed_upserted_run_info_ids) = if !run_infos.is_empty() {
-        tracing::info!("Upserting run_infos - quantity: {}", run_infos.len());
-        let UpsertRunInfosResult { succeeded_ids } 
-            = upsert_run_infos(&run_infos, &pool).await ?;
-        (succeeded_ids, vec![] as Vec<Uuid>)
-    } else { (vec![], vec![]) };
-
-    let (upserted_session_ids, failed_upserted_session_ids) = if !sessions.is_empty() {
-        tracing::info!("Upserting sessions - quantity: {}", sessions.len());
-        let UpsertSessionsResult { succeeded_ids, failed_ids } 
-            = upsert_sessions(&sessions, &pool).await ?;
-        (succeeded_ids, failed_ids)
-    } else { (vec![], vec![]) };
-
-    let (upserted_lift_infos, failed_upserted_lift_infos) = if !lift_infos.is_empty() {
-        tracing::info!("Upserting lift_infos - quantity: {}", lift_infos.len());
-        let UpsertLiftInfosResult { succeeded_ids }
-            = upsert_lift_infos(&lift_infos, &pool).await ?;
-        (succeeded_ids, vec![] as Vec<Uuid>)
-    } else { (vec![], vec![]) };
+    let (upserted_run_info_ids, failed_upserted_run_info_ids) =
+        do_operation_with_succeeded_failed_ids(
+            format!("Upserting run_infos - quantity: {}", run_infos.len()), 
+            &run_infos, 
+            upsert_run_infos, 
+            |result| (result.succeeded_ids, vec![]), 
+            &pool
+        ).await ?;
+    let (upserted_session_ids, failed_upserted_session_ids) =
+        do_operation_with_succeeded_failed_ids(
+            format!("Upserting sessions - quantity: {}", sessions.len()), 
+            &sessions, 
+            upsert_sessions, 
+            |result| (result.succeeded_ids, result.failed_ids), 
+            &pool
+        ).await ?;
+    let (upserted_lift_info_ids, failed_upserted_lift_info_ids) =
+        do_operation_with_succeeded_failed_ids(
+            format!("Upserting lift_infos - quantity: {}", lift_infos.len()), 
+            &lift_infos, 
+            upsert_lift_infos, 
+            |result| (result.succeeded_ids, vec![]), 
+            &pool
+        ).await ?;
 
 
     // Deletes
@@ -56,22 +63,27 @@ async fn push_handler(
     );
     
     // Deletions - order matters to satisfy FK constraints!
-    let (deleted_session_ids, failed_deleted_session_ids) = if !sessions.is_empty() {
-        tracing::info!("Deleting sessions - quantity: {}", sessions.len());
-        let DeleteSessionsResult { succeeded_ids }
-            = delete_sessions(&sessions, &pool).await ?;
-        (succeeded_ids, vec![] as Vec<Uuid>)
-    } else { (vec![], vec![]) };
-    let (deleted_run_info_ids, failed_deleted_run_info_ids) = if !run_infos.is_empty() {
-        tracing::info!("Deleting run_infos - quantity: {}", sessions.len());
-        let DeleteRunInfosResult { succeeded_ids }
-            = delete_run_infos(&run_infos, &pool).await ?;
-        (succeeded_ids, vec![] as Vec<Uuid>)
-    } else { (vec![], vec![]) };
+    let (deleted_session_ids, failed_deleted_session_ids) =
+        do_operation_with_succeeded_failed_ids(
+            format!("Deleting sessions - quantity: {}", sessions.len()), 
+            &sessions, 
+            delete_sessions, 
+            |result| (result.succeeded_ids, vec![]), 
+            &pool
+        ).await ?;
+
+    let (deleted_run_info_ids, failed_deleted_run_info_ids) =
+        do_operation_with_succeeded_failed_ids(
+            format!("Deleting run_infos - quantity: {}", run_infos.len()), 
+            &run_infos, 
+            delete_run_infos, 
+            |result| (result.succeeded_ids, vec![]), 
+            &pool
+        ).await ?;
 
     Ok(Json(PushResponse {
         upserted_ids: UpsertedIds {
-            lift_infos: upserted_lift_infos,
+            lift_infos: upserted_lift_info_ids,
             run_infos: upserted_run_info_ids,
             sessions: upserted_session_ids,
         },
@@ -80,11 +92,26 @@ async fn push_handler(
             sessions: deleted_session_ids,
         },
         failed_ids: FailedIds {
-            lift_infos: failed_upserted_lift_infos,
+            lift_infos: failed_upserted_lift_info_ids,
             run_infos: failed_upserted_run_info_ids.into_iter()
                 .chain(failed_deleted_run_info_ids).collect(),
             sessions: failed_upserted_session_ids.into_iter()
                 .chain(failed_deleted_session_ids).collect(),
         },
     }))
+}
+
+pub type SucceededFailedIds = (Vec<Uuid>, Vec<Uuid>);
+
+async fn do_operation_with_succeeded_failed_ids<'e, 'p, O, E, M, I, Fut>(log_msg: String, items: &'e Vec<E>, operation: O, mapper: M, pool: &'p Pool<Postgres>) -> AppResult<SucceededFailedIds>
+where
+    O: Fn(&'e Vec<E>, &'p Pool<Postgres>) -> Fut,
+    Fut: Future<Output = AppResult<I>>,
+    M: Fn(I) -> SucceededFailedIds,
+{
+    if !items.is_empty() {
+        tracing::info!(log_msg);
+        let result = mapper(operation(items, pool).await?);
+        Ok(result)
+    } else { Ok((vec![], vec![])) }
 }
