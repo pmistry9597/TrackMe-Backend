@@ -1,7 +1,7 @@
 use axum::{Json, Router, extract::State, routing::post};
 use sqlx::{Pool, Postgres};
 use uuid::Uuid;
-use crate::{db::{delete::{DeleteRunInfosResult, DeleteSessionsResult, delete_run_infos, delete_sessions}, upsert::{UpsertLiftInfosResult, UpsertRunInfosResult, UpsertSessionsResult, upsert_lift_infos, upsert_run_infos, upsert_sessions}}, error::AppResult, routes::push::model::{DeleteIds, FailedIds, PushRequest, PushResponse, UpsertedIds, Upserts}, state::AppState};
+use crate::{db::{delete::{delete_run_infos, delete_sessions}, upsert::{upsert_lift_infos, upsert_run_infos, upsert_sessions}}, error::AppResult, routes::push::model::{DeleteIds, FailedIds, PushRequest, PushResponse, UpsertedIds, Upserts}, state::AppState};
 
 mod model;
 
