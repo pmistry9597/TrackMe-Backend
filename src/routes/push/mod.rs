@@ -1,7 +1,6 @@
 use axum::{Json, Router, extract::State, routing::post};
 use sqlx::{Pool, Postgres};
-use uuid::Uuid;
-use crate::{db::{delete::{delete_run_infos, delete_sessions}, upsert::{upsert_lift_infos, upsert_run_infos, upsert_sessions}}, error::AppResult, routes::push::model::{DeleteIds, FailedIds, PushRequest, PushResponse, UpsertedIds, Upserts}, state::AppState};
+use crate::{db::{delete::{delete_run_infos, delete_sessions}, upsert::{upsert_lift_infos, upsert_lift_sets, upsert_run_infos, upsert_sessions}}, error::AppResult, routes::push::model::{DeleteIds, FailedIds, PushRequest, PushResponse, UpsertedIds, Upserts}, state::AppState};
 
 mod model;
 
@@ -19,6 +18,7 @@ async fn push_handler(
 
     // tracing::error!("Incoming request {:?}", push_request);
     let PushRequest { upserts, delete_ids } = push_request;
+
 
     // Upserts
     let Upserts { lift_sets, lift_infos, run_infos, sessions } = upserts;
@@ -53,6 +53,14 @@ async fn push_handler(
             |result| (result.succeeded_ids, vec![]), 
             &pool
         ).await ?;
+    let (upserted_lift_sets, failed_upserted_lift_sets) =
+        do_operation_with_succeeded_failed_ids(
+            format!("Upserting lift_sets - quantity: {}", lift_sets.len()), 
+            &lift_sets, 
+            upsert_lift_sets, 
+            |result| (result.succeeded_rows, vec![]), 
+            &pool
+        ).await ?;
 
 
     // Deletes
@@ -83,6 +91,7 @@ async fn push_handler(
 
     Ok(Json(PushResponse {
         upserted_ids: UpsertedIds {
+            lift_sets: upserted_lift_sets,
             lift_infos: upserted_lift_info_ids,
             run_infos: upserted_run_info_ids,
             sessions: upserted_session_ids,
@@ -92,6 +101,7 @@ async fn push_handler(
             sessions: deleted_session_ids,
         },
         failed_ids: FailedIds {
+            lift_sets: failed_upserted_lift_sets,
             lift_infos: failed_upserted_lift_info_ids,
             run_infos: failed_upserted_run_info_ids.into_iter()
                 .chain(failed_deleted_run_info_ids).collect(),
@@ -101,13 +111,13 @@ async fn push_handler(
     }))
 }
 
-pub type SucceededFailedIds = (Vec<Uuid>, Vec<Uuid>);
+type SucceededFailed<F> = (Vec<F>, Vec<F>);
 
-async fn do_operation_with_succeeded_failed_ids<'e, 'p, O, E, M, I, Fut>(log_msg: String, items: &'e Vec<E>, operation: O, mapper: M, pool: &'p Pool<Postgres>) -> AppResult<SucceededFailedIds>
+async fn do_operation_with_succeeded_failed_ids<'e, 'p, O, E, M, I, F, Fut>(log_msg: String, items: &'e Vec<E>, operation: O, mapper: M, pool: &'p Pool<Postgres>) -> AppResult<SucceededFailed<F>>
 where
     O: Fn(&'e Vec<E>, &'p Pool<Postgres>) -> Fut,
     Fut: Future<Output = AppResult<I>>,
-    M: Fn(I) -> SucceededFailedIds,
+    M: Fn(I) -> SucceededFailed<F>,
 {
     if !items.is_empty() {
         tracing::info!(log_msg);
