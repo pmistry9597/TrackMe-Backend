@@ -1,6 +1,6 @@
 use axum::{Json, Router, extract::State, routing::post};
 use sqlx::{Pool, Postgres};
-use crate::{db::{delete::{delete_run_infos, delete_sessions}, upsert::{upsert_lift_infos, upsert_lift_sets, upsert_run_infos, upsert_sessions}}, error::AppResult, routes::push::model::{DeleteIds, FailedIds, PushRequest, PushResponse, UpsertedIds, Upserts}, state::AppState};
+use crate::{db::{delete::{delete_lift_infos, delete_lift_sets, delete_run_infos, delete_sessions}, upsert::{upsert_lift_infos, upsert_lift_sets, upsert_run_infos, upsert_sessions}}, error::AppResult, routes::push::model::{DeleteIds, FailedIds, PushRequest, PushResponse, UpsertedIds, Upserts}, state::AppState};
 
 mod model;
 
@@ -53,7 +53,7 @@ async fn push_handler(
             |result| (result.succeeded_ids, vec![]), 
             &pool
         ).await ?;
-    let (upserted_lift_sets, failed_upserted_lift_sets) =
+    let (upserted_lift_set_ids, failed_upserted_lift_set_ids) =
         do_operation_with_succeeded_failed_ids(
             format!("Upserting lift_sets - quantity: {}", lift_sets.len()), 
             &lift_sets, 
@@ -64,7 +64,7 @@ async fn push_handler(
 
 
     // Deletes
-    let DeleteIds { run_infos, sessions } = delete_ids;
+    let DeleteIds { lift_sets, lift_infos, run_infos, sessions } = delete_ids;
     tracing::info!("Push request pending delete counts: sessions: {}, run_infos: {}",
         sessions.len(),
         run_infos.len(),
@@ -79,7 +79,6 @@ async fn push_handler(
             |result| (result.succeeded_ids, vec![]), 
             &pool
         ).await ?;
-
     let (deleted_run_info_ids, failed_deleted_run_info_ids) =
         do_operation_with_succeeded_failed_ids(
             format!("Deleting run_infos - quantity: {}", run_infos.len()), 
@@ -88,21 +87,41 @@ async fn push_handler(
             |result| (result.succeeded_ids, vec![]), 
             &pool
         ).await ?;
+    let (deleted_lift_info_ids, failed_deleted_lift_info_ids) =
+        do_operation_with_succeeded_failed_ids(
+            format!("Deleting lift_infos - quantity: {}", lift_infos.len()), 
+            &lift_infos, 
+            delete_lift_infos, 
+            |result| (result.succeeded_ids, vec![]), 
+            &pool
+        ).await ?;
+    let (deleted_lift_set_ids, failed_deleted_lift_set_ids) =
+        do_operation_with_succeeded_failed_ids(
+            format!("Deleting lift_sets - quantity: {}", lift_sets.len()), 
+            &lift_sets, 
+            delete_lift_sets, 
+            |result| (result.succeeded_ids, vec![]), 
+            &pool
+        ).await ?;
 
     Ok(Json(PushResponse {
         upserted_ids: UpsertedIds {
-            lift_sets: upserted_lift_sets,
+            lift_sets: upserted_lift_set_ids,
             lift_infos: upserted_lift_info_ids,
             run_infos: upserted_run_info_ids,
             sessions: upserted_session_ids,
         },
         deleted_ids: DeleteIds { 
+            lift_sets: deleted_lift_set_ids,
+            lift_infos: deleted_lift_info_ids,
             run_infos: deleted_run_info_ids, 
             sessions: deleted_session_ids,
         },
         failed_ids: FailedIds {
-            lift_sets: failed_upserted_lift_sets,
-            lift_infos: failed_upserted_lift_info_ids,
+            lift_sets: failed_upserted_lift_set_ids.into_iter()
+                .chain(failed_deleted_lift_set_ids).collect(),
+            lift_infos: failed_upserted_lift_info_ids.into_iter()
+                .chain(failed_deleted_lift_info_ids).collect(),
             run_infos: failed_upserted_run_info_ids.into_iter()
                 .chain(failed_deleted_run_info_ids).collect(),
             sessions: failed_upserted_session_ids.into_iter()
