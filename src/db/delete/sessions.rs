@@ -28,7 +28,7 @@ pub async fn delete_sessions(session_ids: &Vec<Uuid>, pool: &Pool<Postgres>) -> 
         .await ?;
     
     let missing_ids_from_given = retrieve_missing_ids_and_log_on_deletion(
-        &session_ids, 
+        session_ids, 
         successful_delete_responses.iter()
             .map(|r| r.id), 
         "sessions", 

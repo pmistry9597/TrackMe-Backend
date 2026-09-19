@@ -1,14 +1,15 @@
 use sqlx::{Pool, Postgres};
 use uuid::Uuid;
 
-use crate::error::AppResult;
+use crate::{db::delete::util::retrieve_missing_ids_and_log_on_deletion, error::AppResult};
 
 pub async fn delete_lift_sets(lift_set_ids: &Vec<Uuid>, pool: &Pool<Postgres>) -> AppResult<DeleteLiftSetsResult> {
+    #[derive(Debug)]
     struct DeleteResponse {
         id: Uuid,
     }
 
-    let responses: Vec<_> = sqlx::query_as!(
+    let successful_delete_responses: Vec<_> = sqlx::query_as!(
             DeleteResponse,
             "
             DELETE FROM lift_sets
@@ -27,10 +28,17 @@ pub async fn delete_lift_sets(lift_set_ids: &Vec<Uuid>, pool: &Pool<Postgres>) -
         .fetch_all(pool)
         .await ?;
 
+    let missing_ids_from_given = retrieve_missing_ids_and_log_on_deletion(
+        lift_set_ids, 
+        successful_delete_responses.iter()
+            .map(|r| r.id), 
+        "lift_sets", 
+        "id", 
+        pool)
+        .await?;
+
     let wrapped = DeleteLiftSetsResult {
-        succeeded_ids: responses.into_iter()
-            .map(|response| response.id)
-            .collect(),
+        succeeded_ids: missing_ids_from_given,
     };
 
     Ok(wrapped)

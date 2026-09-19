@@ -28,7 +28,7 @@ pub async fn delete_run_infos(run_info_ids: &Vec<Uuid>, pool: &Pool<Postgres>) -
         .await ?;
 
     let missing_ids_from_given = retrieve_missing_ids_and_log_on_deletion(
-        &run_info_ids, 
+        run_info_ids, 
         successful_delete_responses.iter()
             .map(|r| r.id), 
         "run_infos", 
@@ -37,9 +37,6 @@ pub async fn delete_run_infos(run_info_ids: &Vec<Uuid>, pool: &Pool<Postgres>) -
         .await?;
 
     let wrapped = DeleteRunInfosResult {
-        // succeeded_ids: responses.into_iter()
-        //     .map(|response| response.id)
-        //     .collect(),
         succeeded_ids: missing_ids_from_given,
     };
 

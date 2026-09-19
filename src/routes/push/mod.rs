@@ -73,6 +73,22 @@ async fn push_handler(
     );
     
     // Deletions - order matters to satisfy FK constraints!
+    let (deleted_lift_set_ids, failed_deleted_lift_set_ids) =
+        do_operation_with_succeeded_failed_ids(
+            format!("Deleting lift_sets - quantity: {}", lift_sets.len()), 
+            &lift_sets, 
+            delete_lift_sets, 
+            |result| (result.succeeded_ids, vec![]), 
+            &pool
+        ).await ?;
+    let (deleted_lift_info_ids, failed_deleted_lift_info_ids) =
+        do_operation_with_succeeded_failed_ids(
+            format!("Deleting lift_infos - quantity: {}", lift_infos.len()), 
+            &lift_infos, 
+            delete_lift_infos, 
+            |result| (result.succeeded_ids, vec![]), 
+            &pool
+        ).await ?;
     let (deleted_session_ids, failed_deleted_session_ids) =
         do_operation_with_succeeded_failed_ids(
             format!("Deleting sessions - quantity: {}", sessions.len()), 
@@ -89,23 +105,7 @@ async fn push_handler(
             |result| (result.succeeded_ids, vec![]), 
             &pool
         ).await ?;
-    let (deleted_lift_info_ids, failed_deleted_lift_info_ids) =
-        do_operation_with_succeeded_failed_ids(
-            format!("Deleting lift_infos - quantity: {}", lift_infos.len()), 
-            &lift_infos, 
-            delete_lift_infos, 
-            |result| (result.succeeded_ids, vec![]), 
-            &pool
-        ).await ?;
-    let (deleted_lift_set_ids, failed_deleted_lift_set_ids) =
-        do_operation_with_succeeded_failed_ids(
-            format!("Deleting lift_sets - quantity: {}", lift_sets.len()), 
-            &lift_sets, 
-            delete_lift_sets, 
-            |result| (result.succeeded_ids, vec![]), 
-            &pool
-        ).await ?;
-
+    
     Ok(Json(PushResponse {
         upserted_ids: UpsertedIds {
             lift_sets: upserted_lift_set_ids,

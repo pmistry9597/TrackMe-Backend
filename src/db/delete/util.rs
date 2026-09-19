@@ -3,9 +3,9 @@ use uuid::Uuid;
 
 use crate::error::AppResult;
 
-pub async fn retrieve_missing_ids_and_log_on_deletion<I>(ids: &Vec<Uuid>, mut successful_deleted_ids: I, table_name: &str, column_name: &str, pool: &Pool<Postgres>) -> AppResult<Vec<Uuid>> 
+pub async fn retrieve_missing_ids_and_log_on_deletion<I>(ids: &Vec<Uuid>, successful_deleted_ids: I, table_name: &str, column_name: &str, pool: &Pool<Postgres>) -> AppResult<Vec<Uuid>> 
 where
-    I : Iterator<Item = Uuid>
+    I : Iterator<Item = Uuid>,
 {
     let still_existing_ids = common_check_if_exists(ids, table_name, column_name, pool).await?;
     let missing_ids_from_given: Vec<_> = ids.iter()
@@ -13,9 +13,11 @@ where
         .map(|id| *id)
         .collect();
 
+    let successful_deleted_ids: Vec<_> = successful_deleted_ids.collect();
+
     // Logging: whatever was not deleted in ids, we server-side warn
     let non_deleted_missing: Vec<_> = missing_ids_from_given.iter()
-        .filter(|missing_id| !successful_deleted_ids.any(|deleted_id| deleted_id == **missing_id))
+        .filter(|missing_id| !successful_deleted_ids.contains(missing_id))
         .map(|id| *id)
         .collect();
     if !non_deleted_missing.is_empty() {
