@@ -1,14 +1,14 @@
 use sqlx::{Pool, Postgres};
 use uuid::Uuid;
 
-use crate::error::AppResult;
+use crate::{db::delete::util::{retrieve_missing_ids_and_log_on_deletion}, error::AppResult};
 
 pub async fn delete_sessions(session_ids: &Vec<Uuid>, pool: &Pool<Postgres>) -> AppResult<DeleteSessionsResult> {
     struct DeleteResponse {
         id: Uuid,
     }
 
-    let responses: Vec<_> = sqlx::query_as!(
+    let successful_delete_responses: Vec<_> = sqlx::query_as!(
             DeleteResponse,
             "
             DELETE FROM sessions
@@ -26,11 +26,18 @@ pub async fn delete_sessions(session_ids: &Vec<Uuid>, pool: &Pool<Postgres>) -> 
         )
         .fetch_all(pool)
         .await ?;
+    
+    let missing_ids_from_given = retrieve_missing_ids_and_log_on_deletion(
+        &session_ids, 
+        successful_delete_responses.iter()
+            .map(|r| r.id), 
+        "sessions", 
+        "id", 
+        pool)
+        .await?;
 
     let wrapped = DeleteSessionsResult {
-        succeeded_ids: responses.into_iter()
-            .map(|response| response.id)
-            .collect(),
+        succeeded_ids: missing_ids_from_given,
     };
 
     Ok(wrapped)

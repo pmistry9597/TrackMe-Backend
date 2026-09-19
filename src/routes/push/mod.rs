@@ -29,6 +29,8 @@ async fn push_handler(
         run_infos.len(),
     );
 
+    // tracing::error!("Upsertion of lift_infos: \n\n infos: {:?} \n\n sets: {:?}", lift_infos, lift_sets);
+
     let (upserted_run_info_ids, failed_upserted_run_info_ids) =
         do_operation_with_succeeded_failed_ids(
             format!("Upserting run_infos - quantity: {}", run_infos.len()), 
