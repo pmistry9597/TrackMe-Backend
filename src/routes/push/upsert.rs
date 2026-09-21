@@ -48,18 +48,18 @@ pub async fn perform_upserts(upserts: Upserts, pool: &Pool<Postgres>) -> AppResu
         ).await ?;
     
     let succeeded_ids = UpsertedIds {
-            lift_sets: upserted_lift_set_ids,
-            lift_infos: upserted_lift_info_ids,
-            run_infos: upserted_run_info_ids,
-            sessions: upserted_session_ids,
-        };
+        lift_sets: upserted_lift_set_ids,
+        lift_infos: upserted_lift_info_ids,
+        run_infos: upserted_run_info_ids,
+        sessions: upserted_session_ids,
+    };
 
     let failed_ids = FailedIds {
-            lift_sets: failed_upserted_lift_set_ids,
-            lift_infos: failed_upserted_lift_info_ids,
-            run_infos: failed_upserted_run_info_ids,
-            sessions: failed_upserted_session_ids,
-        };
+        lift_sets: failed_upserted_lift_set_ids,
+        lift_infos: failed_upserted_lift_info_ids,
+        run_infos: failed_upserted_run_info_ids,
+        sessions: failed_upserted_session_ids,
+    };
     
     Ok((succeeded_ids, failed_ids))
 }
