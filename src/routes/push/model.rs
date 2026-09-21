@@ -32,6 +32,25 @@ pub struct FailedIds {
     pub sessions: Vec<Uuid>,
 }
 
+impl FailedIds {
+    pub fn chain(self: Self, other: Self) -> Self {
+        Self {
+            lift_sets: self.lift_sets.into_iter()
+                .chain(other.lift_sets)
+                .collect(),
+            lift_infos: self.lift_infos.into_iter()
+                .chain(other.lift_infos)
+                .collect(),
+            run_infos: self.run_infos.into_iter()
+                .chain(other.run_infos)
+                .collect(),
+            sessions: self.sessions.into_iter()
+                .chain(other.sessions)
+                .collect(),
+        }
+    }
+}
+
 #[derive(Debug, Deserialize)]
 pub struct Upserts { // Upserts for each table
     pub lift_sets: Vec<SingleLiftSetUpsert>,
