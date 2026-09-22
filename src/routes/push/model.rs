@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::db::upsert::{SingleLiftInfoUpsert, SingleLiftSetUpsert, SingleRunInfoUpsert, SingleSessionUpsert};
+use crate::db::{hash::CheckSum, upsert::{SingleLiftInfoUpsert, SingleLiftSetUpsert, SingleRunInfoUpsert, SingleSessionUpsert}};
 
 #[derive(Debug, Deserialize)]
 pub struct PushRequest {
@@ -14,6 +14,7 @@ pub struct PushResponse {
     pub upserted_ids: UpsertedIds,
     pub deleted_ids: DeleteIds,
     pub failed_ids: FailedIds,
+    pub checksum: CheckSum,
 }
 
 #[derive(Serialize)]

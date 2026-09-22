@@ -8,7 +8,7 @@ pub async fn common_table_hash<R>(table_name: &str, pool: &Pool<Postgres>) -> Re
 where 
     R : for<'e> sqlx::FromRow<'e, sqlx::postgres::PgRow> + Send + Unpin + Serialize,
 {
-    let query_str= format!("SELECT * FROM {table_name}");
+    let query_str= format!("SELECT * FROM {table_name} ORDER BY id");
     let rows = sqlx::query_as::<_, R,>(&query_str)
     .fetch(pool);
 
