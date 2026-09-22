@@ -3,6 +3,7 @@ use sqlx::{Pool, Postgres};
 use crate::{db::hash::session::session_table_hash, error::AppResult};
 
 mod session;
+mod common;
 
 // This is so transferring this code to client is not cumbersome as error type is different;
 type ResultType<T> = AppResult<T>;
