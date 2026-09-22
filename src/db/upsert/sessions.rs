@@ -1,9 +1,8 @@
 use chrono::{DateTime, Utc};
-use serde::Deserialize;
 use sqlx::{Pool, Postgres};
 use uuid::Uuid;
 
-use crate::error::AppResult;
+use crate::{db::model::SessionRow, error::AppResult};
 
 pub async fn upsert_sessions(sessions: &Vec<SingleSessionUpsert>, pool: &Pool<Postgres>) -> AppResult<UpsertSessionsResult> {
     let (filtered_sessions, excluded_sessions) = guard_sessions(sessions.iter()).await;
@@ -90,17 +89,8 @@ pub struct UpsertSessionsResult {
     pub failed_ids: Vec<Uuid>,
 }
 
-#[derive(Debug, Deserialize)]
-pub struct SingleSessionUpsert {
-    id: Uuid,
-    notes: String,
-
-    start: Option<DateTime<Utc>>,
-    end: Option<DateTime<Utc>>,
-
-    run_info_id: Option<Uuid>,
-    is_lift: bool,
-}
+// May change this to be a wrapped type rather than just an alias.
+pub type SingleSessionUpsert = SessionRow;
 
 async fn guard_sessions<'s>(sessions: impl Iterator<Item = &'s SingleSessionUpsert>) -> (Vec<&'s SingleSessionUpsert>, Vec<&'s SingleSessionUpsert>) {
     let (filtered, excluded): (Vec<_>, Vec<_>) = sessions

@@ -7,6 +7,9 @@ use thiserror::Error;
 pub enum AppError {
     #[error("database error")]
     Database(#[from] sqlx::Error),
+
+    #[error("hashing error")]
+    HashError(String),
 }
 
 impl IntoResponse for AppError {
@@ -15,6 +18,10 @@ impl IntoResponse for AppError {
         let (status, client_msg) = match self {
             Database(err) => {
                 tracing::error!(error = %err, "Database error");
+                (StatusCode::INTERNAL_SERVER_ERROR, "Internal server error".to_string())
+            },
+            HashError(err_msg) => {
+                tracing::error!(error = %err_msg, "Hashing error");
                 (StatusCode::INTERNAL_SERVER_ERROR, "Internal server error".to_string())
             },
         };
