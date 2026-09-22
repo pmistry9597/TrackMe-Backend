@@ -1,9 +1,9 @@
 use futures::TryStreamExt;
 use sqlx::{Pool, Postgres};
 
-use crate::{db::model::SessionRow, error::{AppError, AppResult}};
+use crate::{db::{hash::ResultType, model::SessionRow}, error::{AppError}};
 
-pub async fn session_table_hash(pool: &Pool<Postgres>) -> AppResult<String> {
+pub async fn session_table_hash(pool: &Pool<Postgres>) -> ResultType<String> {
     let rows = sqlx::query_as::<_, SessionRow>(
         "SELECT * FROM sessions"
     )

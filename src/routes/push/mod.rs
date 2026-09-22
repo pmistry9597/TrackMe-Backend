@@ -24,7 +24,7 @@ async fn push_handler(
     let (upserted_ids, failed_upserted_ids) = perform_upserts(upserts, &pool).await ?;
     let (deleted_ids, failed_deleted_ids) = perform_deletes(delete_ids, &pool).await ?;
 
-    perform_checksum_ops(&pool). await?;
+    perform_checksum_ops(&pool).await ?;
     
     Ok(Json(PushResponse {
         upserted_ids,
