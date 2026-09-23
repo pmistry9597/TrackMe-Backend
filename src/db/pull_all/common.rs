@@ -1,0 +1,17 @@
+use sqlx::{Pool, Postgres};
+
+use crate::{error::AppResult};
+
+pub async fn get_all_from_table<R>(table_name: &str, pool: &Pool<Postgres>) -> AppResult<Vec<R>> 
+where 
+    for<'r> R: sqlx::FromRow<'r, sqlx::postgres::PgRow> + Send + Unpin,
+{
+    let query_str = format!("SELECT * FROM {table_name}");
+    let sessions: Vec<R> = 
+        sqlx::query_as(&query_str)
+        .fetch_all(pool)
+        .await
+        ?;
+    
+    Ok(sessions)
+}
