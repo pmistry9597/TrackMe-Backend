@@ -1,8 +1,7 @@
-use serde::Deserialize;
 use sqlx::{Pool, Postgres};
 use uuid::Uuid;
 
-use crate::error::AppResult;
+use crate::{db::model::LiftInfoRow, error::AppResult};
 
 pub async fn upsert_lift_infos(lift_infos: &Vec<SingleLiftInfoUpsert>, pool: &Pool<Postgres>) -> AppResult<UpsertLiftInfosResult> {
     let ids: Vec<Uuid> = lift_infos.iter()
@@ -62,9 +61,4 @@ pub struct UpsertLiftInfosResult {
     pub succeeded_ids: Vec<Uuid>,
 }
 
-#[derive(Debug, Deserialize)]
-pub struct SingleLiftInfoUpsert {
-    pub id: Uuid,
-    pub lift_type_id: Uuid,
-    pub session_id: Uuid,
-}
+pub type SingleLiftInfoUpsert = LiftInfoRow;

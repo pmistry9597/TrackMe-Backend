@@ -1,8 +1,7 @@
-use serde::Deserialize;
 use sqlx::{Pool, Postgres};
 use uuid::Uuid;
 
-use crate::error::AppResult;
+use crate::{db::model::RunInfoRow, error::AppResult};
 
 pub async fn upsert_run_infos(run_infos: &Vec<SingleRunInfoUpsert>, pool: &Pool<Postgres>) -> AppResult<UpsertRunInfosResult> {
     let ids: Vec<Uuid> = run_infos.iter()
@@ -55,8 +54,4 @@ pub struct UpsertRunInfosResult {
     pub succeeded_ids: Vec<Uuid>,
 }
 
-#[derive(Debug, Deserialize)]
-pub struct SingleRunInfoUpsert {
-    id: Uuid,
-    distance: Option<f64>,
-}
+pub type SingleRunInfoUpsert = RunInfoRow;

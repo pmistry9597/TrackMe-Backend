@@ -1,8 +1,7 @@
-use serde::Deserialize;
 use sqlx::{Pool, Postgres};
 use uuid::Uuid;
 
-use crate::error::AppResult;
+use crate::{db::model::LiftSetRow, error::AppResult};
 
 pub async fn upsert_lift_sets(lift_sets: &Vec<SingleLiftSetUpsert>, pool: &Pool<Postgres>) -> AppResult<UpsertLiftSetsResult> {
     fn collate_field<I, O>(pull_field: impl FnMut(&I) -> O, items: &Vec<I>) -> Vec<O> {
@@ -70,11 +69,4 @@ pub struct UpsertLiftSetsResult {
     pub succeeded_rows: Vec<Uuid>,
 }
 
-#[derive(Debug, Deserialize)]
-pub struct SingleLiftSetUpsert {
-    pub id: Uuid,
-    pub reps: i32,
-    pub weight: Option<i32>,
-    pub lift_info_id: Uuid,
-    pub order_idx: i32,
-}
+pub type SingleLiftSetUpsert = LiftSetRow;
