@@ -6,11 +6,14 @@ use crate::state::AppState;
 
 mod lifting_types;
 mod push;
+mod pull_all;
 
 pub async fn create_router() -> anyhow::Result<Router> {
     let v1_router = Router::new()
         .merge(lifting_types::export_router())
-        .merge(push::export_router());
+        .merge(push::export_router())
+        .merge(pull_all::export_router())
+        ;
 
     let router = Router::new()
         .nest("/api/v1", v1_router)
