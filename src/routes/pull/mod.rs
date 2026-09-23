@@ -1,6 +1,6 @@
 use axum::{Json, Router, extract::State, routing::post};
 
-use crate::{db::pull_all::{get_all_run_infos, get_all_sessions}, error::AppResult, routes::pull::model::{PullRequest, PullResponse}, state::AppState};
+use crate::{db::pull_all::{get_all_lift_infos, get_all_lift_sets, get_all_run_infos, get_all_sessions}, error::{AppError, AppResult}, routes::pull::model::{PullRequest, PullResponse, PullResponseTemplate}, state::AppState};
 
 mod model;
 
@@ -25,16 +25,26 @@ async fn pull_handler(
     };
 
     // Pulling sessions
-    let sessions = if request_requires("sessions")
-        { Some(get_all_sessions(&pool).await ?) } else { None };
-    let run_infos = if request_requires("run_infos")
-        { Some(get_all_run_infos(&pool).await ?) } else { None };
+    let sessions = request_requires("sessions")
+        .then(|| tokio::spawn(get_all_sessions(pool.clone())));
+    let run_infos = request_requires("run_infos")
+        .then(|| tokio::spawn(get_all_run_infos(pool.clone())));
+    let lift_infos = request_requires("lift_infos")
+        .then(|| tokio::spawn(get_all_lift_infos(pool.clone())));
+    let lift_sets = request_requires("lift_sets")
+        .then(|| tokio::spawn(get_all_lift_sets(pool.clone())));
 
-    let response = PullResponse {
-        sessions,
-        run_infos,
-        lift_infos: None,
-        lift_sets: None,
-    };
+    let response = PullResponseTemplate {
+            sessions,
+            run_infos,
+            lift_infos,
+            lift_sets,
+        }
+        .join_all()
+        .await
+        .pull_first_err()
+        .map_err(|future_err| AppError::UndescribableError(future_err.to_string())) ?
+        .pull_first_err() ?;
+    
     Ok(Json(response))
 }

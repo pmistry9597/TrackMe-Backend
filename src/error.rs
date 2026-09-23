@@ -10,6 +10,10 @@ pub enum AppError {
 
     #[error("hashing error")]
     HashError(String),
+
+    // Exampls of below: a join error in tokio, a mutex error when locking
+    #[error("internal error out of our control")]
+    UndescribableError(String),
 }
 
 impl IntoResponse for AppError {
@@ -22,6 +26,10 @@ impl IntoResponse for AppError {
             },
             HashError(err_msg) => {
                 tracing::error!(error = %err_msg, "Hashing error");
+                (StatusCode::INTERNAL_SERVER_ERROR, "Internal server error".to_string())
+            },
+            UndescribableError(err_msg) => {
+                tracing::error!(error = %err_msg, "Undescribable error");
                 (StatusCode::INTERNAL_SERVER_ERROR, "Internal server error".to_string())
             },
         };
