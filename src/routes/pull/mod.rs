@@ -1,6 +1,6 @@
 use axum::{Json, Router, extract::State, routing::post};
 
-use crate::{error::AppResult, routes::pull::model::{PullRequest, PullResponse}, state::AppState};
+use crate::{db::pull_all::get_all_sessions, error::AppResult, routes::pull::model::{PullRequest, PullResponse}, state::AppState};
 
 mod model;
 
@@ -18,13 +18,14 @@ async fn pull_handler(
 {
     let pool = app_state.pool;
 
+    let PullRequest { table_names } = pull_request;
+
     // Pulling sessions
-    if pull_request.table_names.contains(&"sessions".into()) {
-        // TODO : pull!!!
-    }
+    let sessions = if table_names.contains(&"sessions".into()) 
+        { Some(get_all_sessions(&pool).await ?) } else { None };
 
     let response = PullResponse {
-        sessions: None,
+        sessions,
         run_infos: None,
         lift_infos: None,
         lift_sets: None,

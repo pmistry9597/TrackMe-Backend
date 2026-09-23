@@ -9,8 +9,13 @@ pub struct PullRequest {
 
 #[derive(Debug, Serialize)]
 pub struct PullResponse {
-    pub sessions: Option<SessionRow>,
-    pub run_infos: Option<RunInfoRow>,
-    pub lift_infos: Option<LiftInfoRow>,
-    pub lift_sets: Option<LiftSetRow>,
+    pub sessions: Option<Vec<SingleSessionPull>>,
+    pub run_infos: Option<Vec<SingleRunInfoPull>>,
+    pub lift_infos: Option<Vec<SingleLiftInfoPull>>,
+    pub lift_sets: Option<Vec<SingleLiftSetPull>>,
 }
+
+pub type SingleSessionPull = SessionRow;
+pub type SingleRunInfoPull = RunInfoRow;
+pub type SingleLiftInfoPull = LiftInfoRow;
+pub type SingleLiftSetPull = LiftSetRow;
