@@ -25,6 +25,7 @@ pub struct PullResponseTemplate<S, RI, LI, LS> {
 
 impl<S, RI, LI, LS, Err> PullResponseTemplate<Result<S, Err>, Result<RI, Err>, Result<LI, Err>, Result<LS, Err>> 
 {
+    // A lot of errors can happen here, we'll just return the first one spotted
     pub fn pull_first_err(self) -> Result<PullResponseTemplate<S, RI, LI, LS>, Err> {
         Ok(PullResponseTemplate {
             sessions: self.sessions.transpose() ?,
@@ -42,6 +43,7 @@ where
     FLI : Future<Output = LI>,
     FLS : Future<Output = LS>,
 {
+    // Awaiting on all futures that do (or don't!) exist
     pub async fn join_all(self) -> PullResponseTemplate<S, RI, LI, LS> {
         let (sessions, 
             run_infos, 
