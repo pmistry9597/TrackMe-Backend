@@ -7,12 +7,14 @@ use crate::state::AppState;
 mod lifting_types;
 mod push;
 mod pull;
+mod checksum;
 
 pub async fn create_router() -> anyhow::Result<Router> {
     let v1_router = Router::new()
         .merge(lifting_types::export_router())
         .merge(push::export_router())
         .merge(pull::export_router())
+        .merge(checksum::export_router())
         ;
 
     let router = Router::new()
