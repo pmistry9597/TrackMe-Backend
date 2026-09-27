@@ -4,7 +4,7 @@ use uuid::Uuid;
 
 use crate::{db::model::SessionRow, error::AppResult};
 
-pub async fn upsert_sessions(sessions: &Vec<SingleSessionUpsert>, pool: &Pool<Postgres>) -> AppResult<UpsertSessionsResult> {
+pub async fn upsert_sessions(user_id: Uuid, sessions: &Vec<SingleSessionUpsert>, pool: &Pool<Postgres>) -> AppResult<UpsertSessionsResult> {
     let (filtered_sessions, excluded_sessions) = guard_sessions(sessions.iter()).await;
 
     if !excluded_sessions.is_empty() {
@@ -27,7 +27,7 @@ pub async fn upsert_sessions(sessions: &Vec<SingleSessionUpsert>, pool: &Pool<Po
         UpsertResponse,
         r#"
             INSERT INTO sessions
-                (id, notes, start, "end", run_info_id, is_lift, updated_at)
+                (id, notes, start, "end", run_info_id, is_lift, user_id, updated_at)
                 SELECT 
                     unnest_id, 
                     unnest_notes,
@@ -35,6 +35,7 @@ pub async fn upsert_sessions(sessions: &Vec<SingleSessionUpsert>, pool: &Pool<Po
                     unnest_end,
                     unnest_run_info_id,
                     unnest_is_lift,
+                    $7,
                     NOW()
                 FROM UNNEST(
                     $1::uuid[], 
@@ -68,6 +69,7 @@ pub async fn upsert_sessions(sessions: &Vec<SingleSessionUpsert>, pool: &Pool<Po
         &ends as &[Option<DateTime<Utc>>],
         &run_info_ids as &[Option<Uuid>],
         &is_lifts,
+        &user_id,
     )
     .fetch_all(pool)
     .await?;

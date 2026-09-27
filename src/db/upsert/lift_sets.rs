@@ -3,7 +3,7 @@ use uuid::Uuid;
 
 use crate::{db::model::LiftSetRow, error::AppResult};
 
-pub async fn upsert_lift_sets(lift_sets: &Vec<SingleLiftSetUpsert>, pool: &Pool<Postgres>) -> AppResult<UpsertLiftSetsResult> {
+pub async fn upsert_lift_sets(_user_id: Uuid, lift_sets: &Vec<SingleLiftSetUpsert>, pool: &Pool<Postgres>) -> AppResult<UpsertLiftSetsResult> {
     fn collate_field<I, O>(pull_field: impl FnMut(&I) -> O, items: &Vec<I>) -> Vec<O> {
         items.iter()
             .map(pull_field)

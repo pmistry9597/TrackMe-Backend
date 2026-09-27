@@ -3,7 +3,7 @@ use uuid::Uuid;
 
 use crate::{db::model::LiftInfoRow, error::AppResult};
 
-pub async fn upsert_lift_infos(lift_infos: &Vec<SingleLiftInfoUpsert>, pool: &Pool<Postgres>) -> AppResult<UpsertLiftInfosResult> {
+pub async fn upsert_lift_infos(_user_id: Uuid, lift_infos: &Vec<SingleLiftInfoUpsert>, pool: &Pool<Postgres>) -> AppResult<UpsertLiftInfosResult> {
     let ids: Vec<Uuid> = lift_infos.iter()
         .map(|info| info.id)
         .collect();

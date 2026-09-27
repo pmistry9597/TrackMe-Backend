@@ -3,7 +3,7 @@ use uuid::Uuid;
 
 use crate::{db::model::RunInfoRow, error::AppResult};
 
-pub async fn upsert_run_infos(run_infos: &Vec<SingleRunInfoUpsert>, pool: &Pool<Postgres>) -> AppResult<UpsertRunInfosResult> {
+pub async fn upsert_run_infos(user_id: Uuid, run_infos: &Vec<SingleRunInfoUpsert>, pool: &Pool<Postgres>) -> AppResult<UpsertRunInfosResult> {
     let ids: Vec<Uuid> = run_infos.iter()
         .map(|info| info.id)
         .collect();
@@ -23,8 +23,8 @@ pub async fn upsert_run_infos(run_infos: &Vec<SingleRunInfoUpsert>, pool: &Pool<
             UpsertResponse,
             r#"
             INSERT INTO run_infos
-                (id, distance, updated_at)
-                SELECT unnested_id, unnested_distance, NOW()
+                (id, distance, user_id, updated_at)
+                SELECT unnested_id, unnested_distance, $3, NOW()
                 FROM UNNEST(
                     $1::uuid[], 
                     $2::double precision[]
@@ -37,7 +37,9 @@ pub async fn upsert_run_infos(run_infos: &Vec<SingleRunInfoUpsert>, pool: &Pool<
             RETURNING (id);
         "#,
         &ids,
-        &distances as &[Option<f64>])
+        &distances as &[Option<f64>],
+        &user_id,
+        )
         .fetch_all(pool)
         .await?;
 
