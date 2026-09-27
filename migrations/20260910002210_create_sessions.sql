@@ -5,6 +5,8 @@ CREATE TABLE "sessions" (
 	"end"	TIMESTAMP WITH TIME ZONE,
 	"run_info_id"	UUID,
 	"is_lift"	BOOLEAN NOT NULL DEFAULT FALSE,
+	"user_id"	UUID NOT NULL, -- Don't forget FK constraint once users are fully added!
+
     "updated_at"	TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
 	"created_at"	TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 	FOREIGN KEY("run_info_id") REFERENCES "run_infos"("id") ON DELETE CASCADE,
