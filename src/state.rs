@@ -3,9 +3,14 @@ use std::time::Duration;
 use anyhow::Context;
 use sqlx::{PgPool, postgres::{PgConnectOptions, PgPoolOptions}};
 
+use crate::{auth::claims::JwtSecret, temp_constants::JWT_SECRET};
+
 #[derive(Clone)]
 pub struct AppState {
     pub pool: PgPool,
+
+    // Auth
+    pub jwt_secret: JwtSecret,
 }
 
 impl AppState {
@@ -14,6 +19,8 @@ impl AppState {
             pool: init_pg_pool()
                 .await 
                 .context("Failed to initialize AppState") ?,
+            
+            jwt_secret: JWT_SECRET.clone(),
         })
     }
 }

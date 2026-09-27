@@ -1,7 +1,10 @@
 mod routes;
 mod db;
+mod auth;
 mod state;
 mod error;
+
+mod temp_constants; // TODO: REMOVE WHEN DEPLOYING!
 
 use anyhow::Context;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
