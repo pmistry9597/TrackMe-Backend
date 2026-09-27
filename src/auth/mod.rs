@@ -1,2 +1,2 @@
 pub mod claims;
-mod extractor;
+pub mod extractor;

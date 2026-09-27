@@ -11,6 +11,14 @@ pub enum AppError {
     #[error("hashing error")]
     HashError(String),
 
+    // Internal error unrelated to actual user input
+    // This is kept separate from actual validation errors to minimize attack surface
+    #[error("Internal JsonWT error")]
+    InternalJwtError(#[from] jsonwebtoken::errors::Error),
+
+    // #[error("User not found")]
+    // UserNotFoundError(String),
+
     // Exampls of below: a join error in tokio, a mutex error when locking
     // #[error("internal error out of our control")]
     // UndescribableError(String),
@@ -31,6 +39,14 @@ impl IntoResponse for AppError {
             // UndescribableError(err_msg) => {
             //     tracing::error!(error = %err_msg, "Undescribable error");
             //     (StatusCode::INTERNAL_SERVER_ERROR, "Internal server error".to_string())
+            // },
+            InternalJwtError(err) => {
+                tracing::error!(error = %err, "jsonwebtoken internal error");
+                (StatusCode::INTERNAL_SERVER_ERROR, "Internal server error".to_string())
+            },
+            // UserNotFoundError(err_msg) => { // Don't give specific error that user wasn't found or invalid
+            //     tracing::error!(error = %err_msg, "User not found error");
+            //     (StatusCode::UNAUTHORIZED, "Credentials validation error".to_string())
             // },
         };
 

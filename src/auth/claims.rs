@@ -26,9 +26,9 @@ impl JwtSecret {
         &self.0
     }
 }
-struct UserId(pub Uuid);
+pub struct UserId(pub Uuid);
 
-pub fn issue_token(user_id: UserId, secret: &JwtSecret) -> jsonwebtoken::errors::Result<String> {
+pub fn issue_token(user_id: &UserId, secret: &JwtSecret) -> jsonwebtoken::errors::Result<String> {
     let UserId(user_id_inner) = user_id;
     let claims = Claims {
         sub: user_id_inner.to_string(),

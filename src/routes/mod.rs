@@ -9,12 +9,15 @@ mod push;
 mod pull;
 mod checksum;
 
+mod token_issue; // TODO: remove when login done, solely meant for testing
+
 pub async fn create_router() -> anyhow::Result<Router> {
     let v1_router = Router::new()
         .merge(lifting_types::export_router())
         .merge(push::export_router())
         .merge(pull::export_router())
         .merge(checksum::export_router())
+        .merge(token_issue::export_router()) // TODO: remove this when login done!!!
         ;
 
     let router = Router::new()
