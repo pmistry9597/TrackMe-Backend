@@ -3,7 +3,7 @@ use std::time::Duration;
 use anyhow::Context;
 use sqlx::{PgPool, postgres::{PgConnectOptions, PgPoolOptions}};
 
-use crate::{auth::claims::JwtSecret, temp_constants::JWT_SECRET};
+use crate::{auth::claims::JwtSecret, temp_constants::{DATABASE_PASS, DATABASE_URL, DATABASE_USER, JWT_SECRET}};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -29,11 +29,11 @@ async fn init_pg_pool() -> anyhow::Result<PgPool> {
     let pg_port = 5432;
     // TODO: pull these from .env, especially username and password!
     let conn_opts = PgConnectOptions::new()
-        .host("localhost")
+        .host(DATABASE_URL)
         .database("fitness")
         .port(pg_port)
-        .username("user_dev")
-        .password("password_dev")
+        .username(DATABASE_USER)
+        .password(DATABASE_PASS)
         // .ssl_mode(PgSslMode::Require)
         ;
 
