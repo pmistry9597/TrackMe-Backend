@@ -2,7 +2,7 @@ use jsonwebtoken::{EncodingKey, Header};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::temp_constants::JWT_EXP_DELTA;
+use crate::{error::{AppError, AppResult}, temp_constants::JWT_EXP_DELTA};
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Claims {
@@ -37,4 +37,10 @@ pub fn issue_token(user_id: &UserId, secret: &JwtSecret) -> jsonwebtoken::errors
 
     let JwtSecret(secret_key) = secret;
     jsonwebtoken::encode(&Header::default(), &claims, &EncodingKey::from_secret(secret_key))
+}
+
+pub fn extract_user_uuid_from_claims(claims: Claims) -> AppResult<Uuid> {
+    let Claims { sub: user_id_str, exp: _ } = claims;
+    Uuid::parse_str(&user_id_str)
+        .map_err(|err| AppError::UserNotFoundError(err.to_string()))
 }

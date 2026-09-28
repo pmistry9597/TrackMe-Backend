@@ -3,7 +3,7 @@ use uuid::Uuid;
 
 use crate::{db::delete::util::{retrieve_missing_ids_and_log_on_deletion}, error::AppResult};
 
-pub async fn delete_sessions(_user_id: Uuid, session_ids: &Vec<Uuid>, pool: &Pool<Postgres>) -> AppResult<DeleteSessionsResult> {
+pub async fn delete_sessions(user_id: Uuid, session_ids: &Vec<Uuid>, pool: &Pool<Postgres>) -> AppResult<DeleteSessionsResult> {
     struct DeleteResponse {
         id: Uuid,
     }
@@ -20,9 +20,11 @@ pub async fn delete_sessions(_user_id: Uuid, session_ids: &Vec<Uuid>, pool: &Poo
                     ) 
                     AS t(unnested_id)
                 )
+                AND user_id = $2
             RETURNING id
             ;",
             session_ids,
+            &user_id,
         )
         .fetch_all(pool)
         .await ?;

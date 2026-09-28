@@ -3,7 +3,7 @@ use uuid::Uuid;
 
 use crate::{db::model::LiftInfoRow, error::AppResult};
 
-pub async fn upsert_lift_infos(_user_id: Uuid, lift_infos: &Vec<SingleLiftInfoUpsert>, pool: &Pool<Postgres>) -> AppResult<UpsertLiftInfosResult> {
+pub async fn upsert_lift_infos(user_id: Uuid, lift_infos: &Vec<SingleLiftInfoUpsert>, pool: &Pool<Postgres>) -> AppResult<UpsertLiftInfosResult> {
     let ids: Vec<Uuid> = lift_infos.iter()
         .map(|info| info.id)
         .collect();
@@ -26,8 +26,8 @@ pub async fn upsert_lift_infos(_user_id: Uuid, lift_infos: &Vec<SingleLiftInfoUp
             UpsertResponse,
             r#"
             INSERT INTO lift_infos
-                (id, lift_type_id, session_id, updated_at)
-                SELECT unnested_id, unnested_lift_type_id, unnested_session_id, NOW()
+                (id, lift_type_id, session_id, user_id, updated_at)
+                SELECT unnested_id, unnested_lift_type_id, unnested_session_id, $4, NOW()
                 FROM UNNEST(
                     $1::uuid[], 
                     $2::uuid[],
@@ -44,6 +44,7 @@ pub async fn upsert_lift_infos(_user_id: Uuid, lift_infos: &Vec<SingleLiftInfoUp
         &ids,
         &lift_type_ids,
         &session_ids,
+        &user_id,
         )
         .fetch_all(pool)
         .await?;

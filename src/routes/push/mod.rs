@@ -1,6 +1,5 @@
 use axum::{Json, Router, extract::State, routing::post};
-use uuid::Uuid;
-use crate::{auth::{claims::Claims, extractor::AuthedUser}, db::hash::perform_checksum_ops, error::{AppError, AppResult}, routes::push::{delete::perform_deletes, model::{PushRequest, PushResponse}, upsert::perform_upserts}, state::AppState};
+use crate::{auth::{claims::{extract_user_uuid_from_claims}, extractor::AuthedUser}, db::hash::perform_checksum_ops, error::{AppResult}, routes::push::{delete::perform_deletes, model::{PushRequest, PushResponse}, upsert::perform_upserts}, state::AppState};
 
 mod model;
 mod upsert;
@@ -19,9 +18,7 @@ async fn push_handler(
     ) -> AppResult<Json<PushResponse>> 
 {
     let pool = app_state.pool;
-    let Claims { sub: user_id_str, exp: _ } = claims;
-    let user_id = Uuid::parse_str(&user_id_str)
-        .map_err(|err| AppError::UserNotFoundError(err.to_string())) ?;
+    let user_id = extract_user_uuid_from_claims(claims) ?;
 
     tracing::error!("Incoming request {:?}", push_request);
     let PushRequest { upserts, delete_ids } = push_request;
@@ -29,7 +26,7 @@ async fn push_handler(
     let (upserted_ids, failed_upserted_ids) = perform_upserts(user_id, upserts, &pool).await ?;
     let (deleted_ids, failed_deleted_ids) = perform_deletes(user_id, delete_ids, &pool).await ?;
 
-    let checksum = perform_checksum_ops(&pool).await ?;
+    let checksum = perform_checksum_ops(user_id, &pool).await ?;
     
     Ok(Json(PushResponse {
         upserted_ids,

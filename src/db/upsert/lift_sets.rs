@@ -3,7 +3,7 @@ use uuid::Uuid;
 
 use crate::{db::model::LiftSetRow, error::AppResult};
 
-pub async fn upsert_lift_sets(_user_id: Uuid, lift_sets: &Vec<SingleLiftSetUpsert>, pool: &Pool<Postgres>) -> AppResult<UpsertLiftSetsResult> {
+pub async fn upsert_lift_sets(user_id: Uuid, lift_sets: &Vec<SingleLiftSetUpsert>, pool: &Pool<Postgres>) -> AppResult<UpsertLiftSetsResult> {
     fn collate_field<I, O>(pull_field: impl FnMut(&I) -> O, items: &Vec<I>) -> Vec<O> {
         items.iter()
             .map(pull_field)
@@ -27,8 +27,8 @@ pub async fn upsert_lift_sets(_user_id: Uuid, lift_sets: &Vec<SingleLiftSetUpser
             UpsertResponse,
             r#"
             INSERT INTO lift_sets
-                (id, reps, weight, lift_info_id, order_idx, updated_at)
-                SELECT unnested_ids, unnested_reps, unnested_weight, unnested_lift_info_id, unnested_order_idx, NOW()
+                (id, reps, weight, lift_info_id, order_idx, user_id, updated_at)
+                SELECT unnested_ids, unnested_reps, unnested_weight, unnested_lift_info_id, unnested_order_idx, $6, NOW()
                 FROM UNNEST(
                     $1::uuid[],
                     $2::int[], 
@@ -51,6 +51,7 @@ pub async fn upsert_lift_sets(_user_id: Uuid, lift_sets: &Vec<SingleLiftSetUpser
         &weights as &[Option<i32>],
         &lift_info_ids,
         &order_idx,
+        &user_id,
         )
         .fetch_all(pool)
         .await?;

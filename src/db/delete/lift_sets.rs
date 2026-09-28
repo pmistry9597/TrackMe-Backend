@@ -3,7 +3,7 @@ use uuid::Uuid;
 
 use crate::{db::delete::util::retrieve_missing_ids_and_log_on_deletion, error::AppResult};
 
-pub async fn delete_lift_sets(_user_id: Uuid, lift_set_ids: &Vec<Uuid>, pool: &Pool<Postgres>) -> AppResult<DeleteLiftSetsResult> {
+pub async fn delete_lift_sets(user_id: Uuid, lift_set_ids: &Vec<Uuid>, pool: &Pool<Postgres>) -> AppResult<DeleteLiftSetsResult> {
     #[derive(Debug)]
     struct DeleteResponse {
         id: Uuid,
@@ -21,9 +21,11 @@ pub async fn delete_lift_sets(_user_id: Uuid, lift_set_ids: &Vec<Uuid>, pool: &P
                     ) 
                     AS t(unnested_id)
                 )
+                AND user_id = $2
             RETURNING id
             ;",
             lift_set_ids,
+            &user_id,
         )
         .fetch_all(pool)
         .await ?;
