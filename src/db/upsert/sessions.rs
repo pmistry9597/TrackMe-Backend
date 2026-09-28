@@ -61,6 +61,8 @@ pub async fn upsert_sessions(user_id: Uuid, sessions: &Vec<SingleSessionUpsert>,
                 run_info_id = EXCLUDED.run_info_id,
                 is_lift = EXCLUDED.is_lift,
                 updated_at = NOW()
+            WHERE
+                sessions.user_id = $7
             RETURNING (id);
         "#,
         &ids,

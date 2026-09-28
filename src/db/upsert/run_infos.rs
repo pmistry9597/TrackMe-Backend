@@ -34,6 +34,8 @@ pub async fn upsert_run_infos(user_id: Uuid, run_infos: &Vec<SingleRunInfoUpsert
             DO UPDATE SET
                 distance = EXCLUDED.distance,
                 updated_at = NOW()
+            WHERE
+                run_infos.user_id = $3
             RETURNING (id);
         "#,
         &ids,

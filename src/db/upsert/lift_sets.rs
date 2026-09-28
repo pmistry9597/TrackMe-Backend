@@ -44,6 +44,8 @@ pub async fn upsert_lift_sets(user_id: Uuid, lift_sets: &Vec<SingleLiftSetUpsert
                 lift_info_id = EXCLUDED.lift_info_id,
                 order_idx = EXCLUDED.order_idx,
                 updated_at = NOW()
+            WHERE
+                lift_sets.user_id = $6
             RETURNING id;
         "#,
         &ids,

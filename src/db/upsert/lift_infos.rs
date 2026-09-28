@@ -39,6 +39,8 @@ pub async fn upsert_lift_infos(user_id: Uuid, lift_infos: &Vec<SingleLiftInfoUps
                 lift_type_id = EXCLUDED.lift_type_id,
                 session_id = EXCLUDED.session_id,
                 updated_at = NOW()
+            WHERE
+                lift_infos.user_id = $4
             RETURNING (id);
         "#,
         &ids,
