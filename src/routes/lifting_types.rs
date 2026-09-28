@@ -1,7 +1,7 @@
 use axum::{Json, Router, extract::State, routing::get};
 use serde::Serialize;
 
-use crate::{db::lifting_types::{LiftCategoryEntry, LiftCategoryHierarchyEntry, LiftTypeCategoryEntry, LiftTypeEntry, get_all_lift_categories_table, get_all_lift_category_hierarchy_table, get_all_lift_type_categories_table, get_all_lift_types_table}, error::AppResult, state::AppState};
+use crate::{auth::extractor::AuthedUser, db::lifting_types::{LiftCategoryEntry, LiftCategoryHierarchyEntry, LiftTypeCategoryEntry, LiftTypeEntry, get_all_lift_categories_table, get_all_lift_category_hierarchy_table, get_all_lift_type_categories_table, get_all_lift_types_table}, error::AppResult, state::AppState};
 
 pub fn export_router() -> Router<AppState> {
     Router::new()
@@ -19,7 +19,7 @@ struct LiftingTypesResponse {
     lift_type_categories: Vec<LiftTypeCategoryEntry>,
 }
 
-async fn get_all_lift_types(State(app_state): State<AppState>) -> AppResult<Json<LiftingTypesResponse>> {
+async fn get_all_lift_types(AuthedUser(_) : AuthedUser, State(app_state): State<AppState>) -> AppResult<Json<LiftingTypesResponse>> {
     let pool = app_state.pool;
 
     tracing::info!("Pulling from Postgres DB");
