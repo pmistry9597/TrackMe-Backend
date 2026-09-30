@@ -30,14 +30,15 @@ async fn login_handler(
     let reference_hash = PasswordHash::new(ref_hash_inner)
         .map_err(|err| AppError::SystemValidationError(err.to_string())) ?;
     
-    argon2.verify_password(login_request.password.as_ref(), &reference_hash)
+    let pass_result = argon2.verify_password(login_request.password.as_ref(), &reference_hash)
         .map_err(|err| match err {
             password_hash::Error::PasswordInvalid => AppError::ValidationError,
             _ => AppError::SystemValidationError(err.to_string()),
-        }) ?;
+        });
 
     // Now hashing is done!
     let entry = entry ?;
+    pass_result ?; // Extract the error after so we can get a glimpse of previous errors first
     
     let user_id= UserId(entry.id);
     let jwt_secret = app_state.jwt_secret;

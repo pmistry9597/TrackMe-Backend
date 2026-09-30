@@ -20,7 +20,7 @@ async fn push_handler(
     let pool = app_state.pool;
     let user_id = extract_user_uuid_from_claims(claims) ?;
 
-    tracing::error!("Incoming request {:?}", push_request);
+    // tracing::error!("Incoming request {:?}", push_request);
     let PushRequest { upserts, delete_ids } = push_request;
 
     let (upserted_ids, failed_upserted_ids) = perform_upserts(user_id, upserts, &pool).await ?;
