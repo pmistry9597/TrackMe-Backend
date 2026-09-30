@@ -17,7 +17,7 @@ pub enum AppError {
     InternalJwtError(#[from] jsonwebtoken::errors::Error),
 
     #[error("User not found")]
-    UserNotFoundError(String),
+    UserNotFoundError,
 
     #[error("System failure during validation")]
     SystemValidationError(String),
@@ -50,12 +50,12 @@ impl IntoResponse for AppError {
                 tracing::error!(error = %err, "jsonwebtoken internal error");
                 (StatusCode::INTERNAL_SERVER_ERROR, "Internal server error".to_string())
             },
-            UserNotFoundError(err_msg) => { // Don't give specific error that user wasn't found or invalid
-                tracing::error!(error = %err_msg, "User not found error");
-                (StatusCode::UNAUTHORIZED, "Credentials validation error".to_string())
-            },
             SystemValidationError(err_msg) => { // Don't give specific error that user wasn't found or invalid
                 tracing::error!(error = %err_msg, "Error when processing credentials (not password failing verification)");
+                (StatusCode::UNAUTHORIZED, "Credentials validation error".to_string())
+            },
+            UserNotFoundError => { // Don't give specific error that user wasn't found or invalid
+                tracing::info!("User not found");
                 (StatusCode::UNAUTHORIZED, "Credentials validation error".to_string())
             },
             ValidationError => { // Not a true error that needs to be tracked, nonetheless an error from the client side

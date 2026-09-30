@@ -42,5 +42,5 @@ pub fn issue_token(user_id: &UserId, secret: &JwtSecret) -> jsonwebtoken::errors
 pub fn extract_user_uuid_from_claims(claims: Claims) -> AppResult<Uuid> {
     let Claims { sub: user_id_str, exp: _ } = claims;
     Uuid::parse_str(&user_id_str)
-        .map_err(|err| AppError::UserNotFoundError(err.to_string()))
+        .map_err(|_| AppError::UserNotFoundError)
 }

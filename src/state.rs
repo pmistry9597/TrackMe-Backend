@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use anyhow::Context;
+use argon2::{Argon2, PasswordHasher};
 use sqlx::{PgPool, postgres::{PgConnectOptions, PgPoolOptions}};
 
 use crate::{auth::claims::JwtSecret, temp_constants::{DATABASE_PASS, DATABASE_URL, DATABASE_USER, JWT_SECRET}};
@@ -11,16 +12,24 @@ pub struct AppState {
 
     // Auth
     pub jwt_secret: JwtSecret,
+    pub dummy_pass_hash: String, // This is to prevent timing attacks to discover which usernames exists
 }
 
 impl AppState {
     pub async fn init() -> anyhow::Result<Self> {
+        // PasswordHasher
+        let dummy_pass_hash = Argon2::default()
+            .hash_password(b"dummy-password")
+            .context("Failed to create dummy password hash") ?
+            .to_string();
+
         Ok(Self {
             pool: init_pg_pool()
                 .await 
                 .context("Failed to initialize AppState") ?,
             
             jwt_secret: JWT_SECRET.clone(),
+            dummy_pass_hash,
         })
     }
 }

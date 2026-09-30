@@ -18,11 +18,16 @@ async fn login_handler(
     // tracing::info!("Incoming request: {:?}", login_request); // Should not show password due to manual Debug impl
     let pool = app_state.pool;
 
+    // Do not return until hashing is done to prevent timing attacks
     let entry = get_user_entry(&login_request.username, &pool).await
-        .map_err(|err| AppError::UserNotFoundError(err.to_string())) ?;
+        .map_err(|_| AppError::UserNotFoundError);
+
+    let ref_hash_inner = entry.as_ref()
+        .map(|e| &e.password_hash)
+        .unwrap_or(&app_state.dummy_pass_hash);
 
     let argon2 = Argon2::default();
-    let reference_hash = PasswordHash::new(&entry.password_hash)
+    let reference_hash = PasswordHash::new(ref_hash_inner)
         .map_err(|err| AppError::SystemValidationError(err.to_string())) ?;
     
     argon2.verify_password(login_request.password.as_ref(), &reference_hash)
@@ -30,6 +35,9 @@ async fn login_handler(
             password_hash::Error::PasswordInvalid => AppError::ValidationError,
             _ => AppError::SystemValidationError(err.to_string()),
         }) ?;
+
+    // Now hashing is done!
+    let entry = entry ?;
     
     let user_id= UserId(entry.id);
     let jwt_secret = app_state.jwt_secret;
