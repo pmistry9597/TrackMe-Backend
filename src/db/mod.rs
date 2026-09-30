@@ -4,3 +4,4 @@ pub mod delete;
 pub mod hash;
 pub mod model;
 pub mod pull_all;
+pub mod auth;
