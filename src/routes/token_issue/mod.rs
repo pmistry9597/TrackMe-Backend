@@ -15,6 +15,8 @@ async fn token_issue_handler(
         Json(request) : Json<TokenIssueRequest>,
     ) -> AppResult<Json<TokenIssueResponse>>
 {
+    tracing::error!("Why is this endpoint still being used???? It should be dismantled!");
+
     let user_id= UserId ( request.user_id );
     let jwt_secret = app_state.jwt_secret;
     let token = issue_token(&user_id, &jwt_secret) ?;
