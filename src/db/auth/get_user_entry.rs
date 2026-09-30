@@ -18,6 +18,7 @@ pub async fn get_user_entry(username: &str, pool: &Pool<Postgres>) -> AppResult<
     Ok(entry)
 }
 
+// DO NOT do serialize on this, provides extra layer to prevent sending this struct with the sensitive hash somewhere
 pub struct UserAuthEntry {
     pub id: Uuid,
     pub password_hash: String,

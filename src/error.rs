@@ -19,6 +19,12 @@ pub enum AppError {
     #[error("User not found")]
     UserNotFoundError(String),
 
+    #[error("System failure during validation")]
+    SystemValidationError(String),
+
+    #[error("Credentials did not pass")]
+    ValidationError,
+
     // Exampls of below: a join error in tokio, a mutex error when locking
     // #[error("internal error out of our control")]
     // UndescribableError(String),
@@ -46,6 +52,15 @@ impl IntoResponse for AppError {
             },
             UserNotFoundError(err_msg) => { // Don't give specific error that user wasn't found or invalid
                 tracing::error!(error = %err_msg, "User not found error");
+                (StatusCode::UNAUTHORIZED, "Credentials validation error".to_string())
+            },
+            SystemValidationError(err_msg) => { // Don't give specific error that user wasn't found or invalid
+                tracing::error!(error = %err_msg, "Error when processing credentials (not password failing verification)");
+                (StatusCode::UNAUTHORIZED, "Credentials validation error".to_string())
+            },
+            ValidationError => { // Not a true error that needs to be tracked, nonetheless an error from the client side
+                // tracing::error!(error = %err_msg, "Error when processing credentials (not password failing verification)");
+                tracing::info!("Credentials did not pass");
                 (StatusCode::UNAUTHORIZED, "Credentials validation error".to_string())
             },
         };

@@ -1,8 +1,9 @@
+use argon2::{Argon2, PasswordHash, PasswordVerifier, password_hash};
 use axum::{Json, Router, extract::State, routing::post};
 
 mod model;
 
-use crate::{db::auth::get_user_entry, error::{AppError, AppResult}, routes::auth::login::model::{LoginRequest, LoginResponse}, state::AppState};
+use crate::{auth::claims::{UserId, issue_token}, db::auth::get_user_entry, error::{AppError, AppResult}, routes::auth::login::model::{LoginRequest, LoginResponse}, state::AppState};
 
 pub fn export_router() -> Router<AppState> {
     Router::new()
@@ -20,9 +21,21 @@ async fn login_handler(
     let entry = get_user_entry(&login_request.username, &pool).await
         .map_err(|err| AppError::UserNotFoundError(err.to_string())) ?;
 
-    tracing::info!("Entry pull result {:?}", entry);
-
+    let argon2 = Argon2::default();
+    let reference_hash = PasswordHash::new(&entry.password_hash)
+        .map_err(|err| AppError::SystemValidationError(err.to_string())) ?;
+    
+    argon2.verify_password(login_request.password.as_ref(), &reference_hash)
+        .map_err(|err| match err {
+            password_hash::Error::PasswordInvalid => AppError::ValidationError,
+            _ => AppError::SystemValidationError(err.to_string()),
+        }) ?;
+    
+    let user_id= UserId(entry.id);
+    let jwt_secret = app_state.jwt_secret;
+    let token = issue_token(&user_id, &jwt_secret) ?;
+    
     Ok(Json(LoginResponse { 
-        jwt_token: "FAKE TOKEN".into(),
+        jwt_token: token,
     }))
 }
