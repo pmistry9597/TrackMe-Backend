@@ -1,6 +1,8 @@
-use axum::{Router, extract::State, routing::post};
+use axum::{Json, Router, extract::State, routing::post};
 
-use crate::{error::AppResult, state::AppState};
+mod model;
+
+use crate::{error::AppResult, routes::auth::login::model::{LoginRequest, LoginResponse}, state::AppState};
 
 pub fn export_router() -> Router<AppState> {
     Router::new()
@@ -9,7 +11,14 @@ pub fn export_router() -> Router<AppState> {
 
 async fn login_handler(
         State(app_state) : State<AppState>,
-    ) -> AppResult<String>
+        Json(login_request) : Json<LoginRequest>
+    ) -> AppResult<Json<LoginResponse>>
 {
-    Ok("Ain't this the dandiest??? /AUTH/LOGIN ENDPOINT YAW".to_string())
+    tracing::info!("Incoming request: {:?}", login_request); // Should not show password due to manual Debug impl
+
+    let response = LoginResponse {
+        jwt_token: "You shouldn't see this from debug!".into(),
+    };
+    tracing::info!("Response: {:?}", response); // Should not show password due to manual Debug impl
+    Ok(Json(response))
 }
