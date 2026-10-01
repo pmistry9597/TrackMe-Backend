@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            DELETE FROM lift_infos\n            WHERE\n                id IN (\n                    SELECT unnested_id\n                    FROM UNNEST(\n                        $1::uuid[]\n                    ) \n                    AS t(unnested_id)\n                )\n                AND user_id = $2\n            RETURNING id\n            ;",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "1da3672666a7345394a22737d766463a54485d490f5d2cc2eaaac2b2d3a06e7e"
+}

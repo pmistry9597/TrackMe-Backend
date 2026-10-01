@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO lift_infos\n                (id, lift_type_id, session_id, user_id, updated_at)\n                SELECT unnested_id, unnested_lift_type_id, unnested_session_id, $4, NOW()\n                FROM UNNEST(\n                    $1::uuid[], \n                    $2::uuid[],\n                    $3::uuid[]\n                ) \n                AS t(unnested_id, unnested_lift_type_id, unnested_session_id)\n                ON CONFLICT (id) \n            DO UPDATE SET\n                lift_type_id = EXCLUDED.lift_type_id,\n                session_id = EXCLUDED.session_id,\n                updated_at = NOW()\n            WHERE\n                lift_infos.user_id = $4\n            RETURNING (id);\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "UuidArray",
+        "UuidArray",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e732bc3b158393a2ebce1217c97d7c36cfece0f6d44cc9de011c545746b5e7b4"
+}

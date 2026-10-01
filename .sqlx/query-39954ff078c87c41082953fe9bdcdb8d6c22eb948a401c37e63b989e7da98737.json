@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO lift_sets\n                (id, reps, weight, lift_info_id, order_idx, user_id, updated_at)\n                SELECT unnested_ids, unnested_reps, unnested_weight, unnested_lift_info_id, unnested_order_idx, $6, NOW()\n                FROM UNNEST(\n                    $1::uuid[],\n                    $2::int[], \n                    $3::int[],\n                    $4::uuid[],\n                    $5::int[]\n                ) \n                AS t(unnested_ids, unnested_reps, unnested_weight, unnested_lift_info_id, unnested_order_idx)\n                ON CONFLICT (id)\n            DO UPDATE SET\n                reps = EXCLUDED.reps,\n                weight = EXCLUDED.weight,\n                lift_info_id = EXCLUDED.lift_info_id,\n                order_idx = EXCLUDED.order_idx,\n                updated_at = NOW()\n            WHERE\n                lift_sets.user_id = $6\n            RETURNING id;\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Int4Array",
+        "Int4Array",
+        "UuidArray",
+        "Int4Array",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "39954ff078c87c41082953fe9bdcdb8d6c22eb948a401c37e63b989e7da98737"
+}

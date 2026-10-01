@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO run_infos\n                (id, distance, user_id, updated_at)\n                SELECT unnested_id, unnested_distance, $3, NOW()\n                FROM UNNEST(\n                    $1::uuid[], \n                    $2::double precision[]\n                ) \n                AS t(unnested_id, unnested_distance)\n                ON CONFLICT (id) \n            DO UPDATE SET\n                distance = EXCLUDED.distance,\n                updated_at = NOW()\n            WHERE\n                run_infos.user_id = $3\n            RETURNING (id);\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Float8Array",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "d8c5963090cf3cee60edb29cb58a30f9ce49d2c3a889925643b20f0f1257e3fb"
+}

@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            INSERT INTO sessions\n                (id, notes, start, \"end\", run_info_id, is_lift, user_id, updated_at)\n                SELECT \n                    unnest_id, \n                    unnest_notes,\n                    unnest_start, \n                    unnest_end,\n                    unnest_run_info_id,\n                    unnest_is_lift,\n                    $7,\n                    NOW()\n                FROM UNNEST(\n                    $1::uuid[], \n                    $2::text[],\n                    $3::timestamp[],\n                    $4::timestamp[],\n                    $5::uuid[],\n                    $6::bool[]\n                ) \n                AS t(\n                    unnest_id, \n                    unnest_notes,\n                    unnest_start,\n                    unnest_end,\n                    unnest_run_info_id,\n                    unnest_is_lift\n                )\n                ON CONFLICT (id) \n            DO UPDATE SET\n                notes = EXCLUDED.notes,\n                start = EXCLUDED.start,\n                \"end\" = EXCLUDED.end,\n                run_info_id = EXCLUDED.run_info_id,\n                is_lift = EXCLUDED.is_lift,\n                updated_at = NOW()\n            WHERE\n                sessions.user_id = $7\n            RETURNING (id);\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "TextArray",
+        "TimestampArray",
+        "TimestampArray",
+        "UuidArray",
+        "BoolArray",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "de8d427e8e2525428823be59e507ac339e547812fbbe3970bf2e2e17dbcd685c"
+}
