@@ -42,7 +42,7 @@ async fn login_handler(
     
     let user_id= UserId(entry.id);
     let jwt_secret = app_state.jwt_secret;
-    let token = issue_token(&user_id, &jwt_secret) ?;
+    let token = issue_token(&user_id, &jwt_secret, app_state.jwt_exp_delta) ?;
     
     Ok(Json(LoginResponse { 
         jwt_token: token,

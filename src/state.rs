@@ -2,21 +2,23 @@ use std::time::Duration;
 
 use anyhow::Context;
 use argon2::{Argon2, PasswordHasher};
+use chrono::TimeDelta;
 use sqlx::{PgPool, postgres::{PgConnectOptions, PgPoolOptions}};
 
-use crate::{auth::claims::JwtSecret, temp_constants::{DATABASE_NAME, DATABASE_PASS, DATABASE_URL, DATABASE_USER, JWT_SECRET}};
+use crate::{auth::claims::JwtSecret, config::Config};
 
 #[derive(Clone)]
 pub struct AppState {
     pub pool: PgPool,
 
     // Auth
+    pub jwt_exp_delta: TimeDelta,
     pub jwt_secret: JwtSecret,
     pub dummy_pass_hash: String, // This is to prevent timing attacks to discover which usernames exists
 }
 
 impl AppState {
-    pub async fn init() -> anyhow::Result<Self> {
+    pub async fn init(config: Config) -> anyhow::Result<Self> {
         // PasswordHasher
         let dummy_pass_hash = Argon2::default()
             .hash_password(b"dummy-password")
@@ -24,25 +26,25 @@ impl AppState {
             .to_string();
 
         Ok(Self {
-            pool: init_pg_pool()
+            pool: init_pg_pool(&config)
                 .await 
                 .context("Failed to initialize AppState") ?,
             
-            jwt_secret: JWT_SECRET.clone(),
+            jwt_exp_delta: chrono::TimeDelta::seconds(config.jwt_expire_delta_secs),
+            jwt_secret: config.jwt_secret,
             dummy_pass_hash,
         })
     }
 }
 
-async fn init_pg_pool() -> anyhow::Result<PgPool> {
-    let pg_port = 5432;
-    // TODO: pull these from .env, especially username and password!
+async fn init_pg_pool(config: &Config) -> anyhow::Result<PgPool> {
+    // let pg_port = 5432;
     let conn_opts = PgConnectOptions::new()
-        .host(DATABASE_URL)
-        .database(DATABASE_NAME)
-        .port(pg_port)
-        .username(DATABASE_USER)
-        .password(DATABASE_PASS)
+        .host(&config.database_url)
+        .database(&config.database_name)
+        .port(config.pg_port)
+        .username(&config.database_username)
+        .password(&config.database_password)
         // .ssl_mode(PgSslMode::Require)
         ;
 

@@ -3,19 +3,34 @@ mod db;
 mod auth;
 mod state;
 mod error;
-
-mod temp_constants; // TODO: REMOVE WHEN DEPLOYING!
+mod config;
 
 use anyhow::Context;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
-use crate::routes::create_router;
+use crate::{auth::claims::JwtSecret, config::Config, routes::create_router};
 
 pub async fn run() -> anyhow::Result<()> {
-    let app = create_router()
+    dotenvy::dotenv().ok();
+
+    // TODO: remove this, just a test struct
+    let config = Config {
+        port: 6000,
+        pg_port: 5432,
+
+        jwt_secret: JwtSecret::new("dkfja;df".into()),
+        jwt_expire_delta_secs: 24 * 5,
+
+        database_url: "localhost".into(),
+        database_name: "fitness".into(),
+        database_username: "user_dev".into(),
+        database_password: "password_dev".into(),
+    };
+
+    let port = config.port;
+    let app = create_router(config)
         .await ?;
 
-    let port = 6000;
     let listener = tokio::net::TcpListener::bind(format!("0.0.0.0:{port}"))
         .await
         .context("Could not create TCP listener")?;

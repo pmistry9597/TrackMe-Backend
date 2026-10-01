@@ -1,8 +1,9 @@
+use chrono::TimeDelta;
 use jsonwebtoken::{EncodingKey, Header};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::{error::{AppError, AppResult}, temp_constants::JWT_EXP_DELTA};
+use crate::{error::{AppError, AppResult}};
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Claims {
@@ -10,7 +11,7 @@ pub struct Claims {
     pub exp: usize,    // unix timestamp
 }
 
-#[derive(Clone)]
+#[derive(Clone, Deserialize)]
 pub struct JwtSecret(Vec<u8>);
 impl std::fmt::Debug for JwtSecret {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -28,11 +29,11 @@ impl JwtSecret {
 }
 pub struct UserId(pub Uuid);
 
-pub fn issue_token(user_id: &UserId, secret: &JwtSecret) -> jsonwebtoken::errors::Result<String> {
+pub fn issue_token(user_id: &UserId, secret: &JwtSecret, expire_delta: TimeDelta) -> jsonwebtoken::errors::Result<String> {
     let UserId(user_id_inner) = user_id;
     let claims = Claims {
         sub: user_id_inner.to_string(),
-        exp: (chrono::Utc::now() + JWT_EXP_DELTA).timestamp() as usize,
+        exp: (chrono::Utc::now() + expire_delta).timestamp() as usize,
     };
 
     let JwtSecret(secret_key) = secret;
