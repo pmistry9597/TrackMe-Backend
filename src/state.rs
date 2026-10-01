@@ -30,8 +30,8 @@ impl AppState {
                 .await 
                 .context("Failed to initialize AppState") ?,
             
-            jwt_exp_delta: chrono::TimeDelta::seconds(config.jwt_expire_delta_secs),
-            jwt_secret: config.jwt_secret,
+            jwt_exp_delta: chrono::TimeDelta::seconds(config.jwt_expire_delta_hours),
+            jwt_secret: JwtSecret::new(config.jwt_secret.into()),
             dummy_pass_hash,
         })
     }
@@ -40,11 +40,11 @@ impl AppState {
 async fn init_pg_pool(config: &Config) -> anyhow::Result<PgPool> {
     // let pg_port = 5432;
     let conn_opts = PgConnectOptions::new()
-        .host(&config.database_url)
-        .database(&config.database_name)
+        .host(&config.db_url)
+        .database(&config.db_name)
         .port(config.pg_port)
-        .username(&config.database_username)
-        .password(&config.database_password)
+        .username(&config.db_username)
+        .password(&config.db_password)
         // .ssl_mode(PgSslMode::Require)
         ;
 
