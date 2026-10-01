@@ -30,7 +30,7 @@ impl AppState {
                 .await 
                 .context("Failed to initialize AppState") ?,
             
-            jwt_exp_delta: chrono::TimeDelta::seconds(config.jwt_expire_delta_hours),
+            jwt_exp_delta: chrono::TimeDelta::hours(config.jwt_expire_delta_hours),
             jwt_secret: JwtSecret::new(config.jwt_secret.into()),
             dummy_pass_hash,
         })
