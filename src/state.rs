@@ -4,7 +4,7 @@ use anyhow::Context;
 use argon2::{Argon2, PasswordHasher};
 use sqlx::{PgPool, postgres::{PgConnectOptions, PgPoolOptions}};
 
-use crate::{auth::claims::JwtSecret, temp_constants::{DATABASE_PASS, DATABASE_URL, DATABASE_USER, JWT_SECRET}};
+use crate::{auth::claims::JwtSecret, temp_constants::{DATABASE_NAME, DATABASE_PASS, DATABASE_URL, DATABASE_USER, JWT_SECRET}};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -39,7 +39,7 @@ async fn init_pg_pool() -> anyhow::Result<PgPool> {
     // TODO: pull these from .env, especially username and password!
     let conn_opts = PgConnectOptions::new()
         .host(DATABASE_URL)
-        .database("fitness")
+        .database(DATABASE_NAME)
         .port(pg_port)
         .username(DATABASE_USER)
         .password(DATABASE_PASS)
