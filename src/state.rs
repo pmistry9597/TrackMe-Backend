@@ -3,7 +3,7 @@ use std::time::Duration;
 use anyhow::Context;
 use argon2::{Argon2, PasswordHasher};
 use chrono::TimeDelta;
-use sqlx::{PgPool, postgres::{PgConnectOptions, PgPoolOptions}};
+use sqlx::{PgPool, postgres::{PgConnectOptions, PgPoolOptions, PgSslMode}};
 
 use crate::{auth::claims::JwtSecret, config::Config};
 
@@ -45,7 +45,7 @@ async fn init_pg_pool(config: &Config) -> anyhow::Result<PgPool> {
         .port(config.pg_port)
         .username(&config.db_username)
         .password(&config.db_password)
-        // .ssl_mode(PgSslMode::Require)
+        .ssl_mode(PgSslMode::Require)
         ;
 
     tracing::info!("Establishing connection to Postgres DB");
