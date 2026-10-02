@@ -6,7 +6,7 @@ mod error;
 mod config;
 
 use anyhow::Context;
-use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
+use tracing_subscriber::{EnvFilter, fmt, layer::SubscriberExt, util::SubscriberInitExt};
 
 use crate::{config::Config, routes::create_router};
 
@@ -33,8 +33,23 @@ pub async fn run() -> anyhow::Result<()> {
 }
 
 pub fn init_logging() {
-    // TODO: incorporate production level log filter that outputs json for cloud deployment
-    tracing_subscriber::registry()
-        .with(tracing_subscriber::fmt::layer().compact())
-        .init();
+    let filter = EnvFilter::try_from_default_env()
+        .unwrap_or_else(|_| EnvFilter::new("info,tower_http=debug"));
+
+    let json = std::env::var("LOG_FORMAT")
+        .map(|v| v == "json")
+        .unwrap_or(false);
+
+    let registry = tracing_subscriber::registry().with(filter);
+
+    if json {
+        registry.with(fmt::layer().json()).init();
+    } else {
+        registry.with(fmt::layer().compact().with_ansi(false)).init();
+    }
+
+    // Old color coded setup for logging:
+    // tracing_subscriber::registry()
+    //     .with(tracing_subscriber::fmt::layer().compact())
+    //     .init();
 }

@@ -11,7 +11,7 @@ futures = "0.3"
 tower-http = { version = "0.5", features = ["trace"] }
 sqlx = { version = "0.8", features = ["uuid", "chrono", "postgres", "runtime-tokio", "tls-rustls"] }
 tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 anyhow = { version = "1.0", default-features = false }
 thiserror = { version = "2.0" }
 serde = { version = "1.0", features = ["derive"] }
