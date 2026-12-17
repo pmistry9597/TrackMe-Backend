@@ -1,12 +1,12 @@
 # TrackMe Fitness App Backend
 
-For TrackMe-Fitness-App: synchronize user fitness tracking data and store it as a backup.
+For TrackMe-Fitness-App - refer to [TrackMe-Fitness-App Repo](https://github.com/pmistry9597/TrackMe-Fitness-App)
 
 ## What we're using
 
-- Rust lang!
+- Rust
 - Axum for serving
-- Tokio (of course!) for async runtime
+- Tokio for async runtime
 - SQLx as SQL driver
-- Postgres for actual SQL DB
-- Likely Dockerized for actual execution
+- Postgres for SQL DB - using Neon
+- Dockerized and deployed to Render
